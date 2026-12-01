@@ -10,11 +10,28 @@ type Planet = {
 
 const planets: Planet[] = [
   { name: "🌍 Earth", unlockAt: 0, xpBonus: 0, coinBonus: 0 },
+
   { name: "🔴 Mars", unlockAt: 7, xpBonus: 100, coinBonus: 200 },
+
   { name: "🟠 Jupiter", unlockAt: 14, xpBonus: 100, coinBonus: 200 },
+
   { name: "🪐 Saturn", unlockAt: 21, xpBonus: 150, coinBonus: 300 },
+
   { name: "✨ Galaxy X", unlockAt: 28, xpBonus: 200, coinBonus: 400 },
+
   { name: "⭐ Galaxy Prime", unlockAt: 35, xpBonus: 300, coinBonus: 500 },
+
+  { name: "🌙 Moon Base", unlockAt: 50, xpBonus: 400, coinBonus: 600 },
+
+  { name: "☄️ Titan Station", unlockAt: 75, xpBonus: 500, coinBonus: 700 },
+
+  { name: "🛰️ Neptune Gate", unlockAt: 100, xpBonus: 700, coinBonus: 900 },
+
+  { name: "🌌 Andromeda", unlockAt: 150, xpBonus: 1000, coinBonus: 1200 },
+
+  { name: "🚀 Orion Sector", unlockAt: 200, xpBonus: 1500, coinBonus: 1500 },
+
+  { name: "👑 Cosmic Kingdom", unlockAt: 300, xpBonus: 2500, coinBonus: 2500 },
 ];
 
 export default function PlanetMap() {

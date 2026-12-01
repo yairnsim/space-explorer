@@ -15,8 +15,10 @@ function getLevel(xp: number) {
   if (xp < 8000) return 7;
   if (xp < 16000) return 8;
   if (xp < 32000) return 9;
+  if (xp < 50000) return 10;
+  if (xp < 75000) return 11;
 
-  return 10;
+  return 12;
 }
 
 function getNextLevelXp(xp: number) {
@@ -29,8 +31,10 @@ function getNextLevelXp(xp: number) {
   if (xp < 8000) return 8000;
   if (xp < 16000) return 16000;
   if (xp < 32000) return 32000;
+  if (xp < 50000) return 50000;
+  if (xp < 75000) return 75000;
 
-  return 50000;
+  return 100000;
 }
 
 

@@ -100,6 +100,7 @@ return (
   streak={gameData.streak}
   shipsOwned={validOwnedShips.length}
   lifetimeCoins={lifetimeCoins}
+  xp={gameData.xp}
 />
       )}
 

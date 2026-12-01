@@ -2,28 +2,45 @@ export default function Achievements({
   streak,
   shipsOwned,
   lifetimeCoins,
+  xp,
 }: {
   streak: number;
   shipsOwned: number;
   lifetimeCoins: number;
+  xp: number;
 }) {
   const missionAchievements = [
-    {
-      title: "🚀 משימה ראשונה",
-      unlocked:   streak >= 1,
-      progress: `${Math.min(  streak, 1)} / 1`,
-    },
-    {
-      title: "🚀 10 משימות",
-      unlocked:   streak >= 10,
-      progress: `${Math.min(  streak, 10)} / 10`,
-    },
-    {
-      title: "🚀 50 משימות",
-      unlocked:   streak >= 50,
-      progress: `${Math.min(  streak, 50)} / 50`,
-    },
-  ];
+  {
+    title: "🚀 משימה ראשונה",
+    unlocked: streak >= 1,
+    progress: `${Math.min(streak, 1)} / 1`,
+  },
+  {
+    title: "🚀 10 משימות",
+    unlocked: streak >= 10,
+    progress: `${Math.min(streak, 10)} / 10`,
+  },
+  {
+    title: "🚀 25 משימות",
+    unlocked: streak >= 25,
+    progress: `${Math.min(streak, 25)} / 25`,
+  },
+  {
+    title: "🚀 50 משימות",
+    unlocked: streak >= 50,
+    progress: `${Math.min(streak, 50)} / 50`,
+  },
+  {
+    title: "🚀 100 משימות",
+    unlocked: streak >= 100,
+    progress: `${Math.min(streak, 100)} / 100`,
+  },
+  {
+    title: "🚀 250 משימות",
+    unlocked: streak >= 250,
+    progress: `${Math.min(streak, 250)} / 250`,
+  },
+];
 
   const shipAchievements = [
     {
@@ -43,30 +60,81 @@ export default function Achievements({
     },
   ];
 
-  const coinAchievements = [
+const coinAchievements = [
   {
     title: "🪙 100 מטבעות",
     unlocked: lifetimeCoins >= 100,
-    progress: `${Math.min(
-      lifetimeCoins,
-      100
-    )} / 100`,
+    progress: `${Math.min(lifetimeCoins, 100)} / 100`,
   },
   {
     title: "🪙 1000 מטבעות",
     unlocked: lifetimeCoins >= 1000,
-    progress: `${Math.min(
-      lifetimeCoins,
-      1000
-    )} / 1000`,
+    progress: `${Math.min(lifetimeCoins, 1000)} / 1000`,
   },
   {
     title: "🪙 5000 מטבעות",
     unlocked: lifetimeCoins >= 5000,
-    progress: `${Math.min(
-      lifetimeCoins,
-      5000
-    )} / 5000`,
+    progress: `${Math.min(lifetimeCoins, 5000)} / 5000`,
+  },
+  {
+    title: "🪙 10000 מטבעות",
+    unlocked: lifetimeCoins >= 10000,
+    progress: `${Math.min(lifetimeCoins, 10000)} / 10000`,
+  },
+  {
+    title: "🪙 25000 מטבעות",
+    unlocked: lifetimeCoins >= 25000,
+    progress: `${Math.min(lifetimeCoins, 25000)} / 25000`,
+  },
+  {
+    title: "🪙 50000 מטבעות",
+    unlocked: lifetimeCoins >= 50000,
+    progress: `${Math.min(lifetimeCoins, 50000)} / 50000`,
+  },
+];
+
+const level =
+  xp < 100 ? 1 :
+  xp < 250 ? 2 :
+  xp < 500 ? 3 :
+  xp < 1000 ? 4 :
+  xp < 2000 ? 5 :
+  xp < 4000 ? 6 :
+  xp < 8000 ? 7 :
+  xp < 16000 ? 8 :
+  xp < 32000 ? 9 :
+  10;
+
+const levelAchievements = [
+  {
+    title: "⭐ Level 2",
+    unlocked: level >= 2,
+    progress: `${Math.min(level, 2)} / 2`,
+  },
+  {
+    title: "⭐ Level 5",
+    unlocked: level >= 5,
+    progress: `${Math.min(level, 5)} / 5`,
+  },
+  {
+    title: "⭐ Level 7",
+    unlocked: level >= 7,
+    progress: `${Math.min(level, 7)} / 7`,
+  },
+  {
+    title: "⭐ Level 10",
+    unlocked: level >= 10,
+    progress: `${Math.min(level, 10)} / 10`,
+  },
+  {
+    title: "🌌 Level 11",
+    unlocked: level >= 11,
+    progress: `${Math.min(level, 11)} / 11`,
+  },
+  {
+    title: "👑 Level 12",
+    unlocked: level >= 12,
+    progress: `${Math.min(level, 12)} / 12`,
   },
 ];
 
@@ -128,6 +196,26 @@ export default function Achievements({
         {achievement.unlocked
           ? "✅"
           : "🔒"}{" "}
+        {achievement.title}
+      </div>
+
+      <div className="achievementProgress">
+        {achievement.progress}
+      </div>
+    </div>
+  ))}
+</div>
+
+<div className="achievementPage">
+  <h3>⭐ רמות</h3>
+
+  {levelAchievements.map((achievement) => (
+    <div
+      key={achievement.title}
+      className="achievementItem"
+    >
+      <div>
+        {achievement.unlocked ? "✅" : "🔒"}{" "}
         {achievement.title}
       </div>
 
