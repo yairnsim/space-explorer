@@ -86,12 +86,14 @@ return (
         </>
       )}
 
-      {screen === "garage" && (
-        <Garage
-          selectedShip={selectedShip}
-          setSelectedShip={setSelectedShip}
-/>
-      )}
+{screen === "garage" && (
+  <Garage
+    selectedShip={selectedShip}
+    setSelectedShip={setSelectedShip}
+    gameData={gameData}
+    setGameData={setGameData}
+  />
+)}
 
       {screen === "achievements" && (
 <Achievements

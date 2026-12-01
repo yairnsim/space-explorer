@@ -4,7 +4,7 @@ const SHIPS = [
   { id: "titan",        image: "/ships/03_Titan.png",        name:  "Titan",        cost: 250 },
   { id: "lightning",    image: "/ships/04_Lightning.png",    name: "Lightning",     cost: 500 },
   { id: "orbiter",      image: "/ships/05_Orbiter.png",      name:  "Orbiter",      cost: 1000 },
-  { id: "lunar-X",      image: "/ships/06_Lunar_X.png",      name:  "Lunar_X",      cost: 1500 },
+  { id: "lunar-x",      image: "/ships/06_Lunar_X.png",      name:  "Lunar_X",      cost: 1500 },
   { id: "mars-runner",  image: "/ships/07_Mars_Runner.png",  name:  "Mars_Runner",  cost: 2500 },
   { id: "nova",         image: "/ships/08_Nova.png",         name:  "Nova",         cost: 5000 },
   { id: "galaxy-rider", image: "/ships/09_Galaxy_Rider.png", name:  "Galaxy_Rider", cost: 10000 },
@@ -14,9 +14,13 @@ const SHIPS = [
 export default function Garage({
   selectedShip,
   setSelectedShip,
+  gameData,
+  setGameData,
 }: {
   selectedShip: string;
   setSelectedShip: (ship: string) => void;
+  gameData: any;
+  setGameData: any;
 }) {
   const coins = Number(localStorage.getItem("coins") || 0);
 
@@ -50,6 +54,11 @@ export default function Garage({
       "coins",
       String(coins - ship.cost)
     );
+
+    setGameData({
+  ...gameData,
+  coins: coins - ship.cost,
+    });
 
     localStorage.setItem("selectedShip", ship.id);
     localStorage.setItem("ship", ship.name);
