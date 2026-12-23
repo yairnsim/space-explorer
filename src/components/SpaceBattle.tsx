@@ -112,6 +112,7 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
         ctx.fillStyle = `rgba(239,68,68,${Math.min(0.35, g.hurtFlash)})`;
         ctx.fillRect(0, 0, WIDTH, HEIGHT);
       }
+      ctx.textAlign = "center";
       if (g.active && g.between > 0) {
         ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0, 170, WIDTH, 92);
         ctx.fillStyle = "white"; ctx.font = "bold 25px sans-serif";
