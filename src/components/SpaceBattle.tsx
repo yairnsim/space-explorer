@@ -1,17 +1,19 @@
 import { useEffect, useRef, useState } from "react";
 
-type Enemy = { x: number; y: number; alive: boolean; hp: number; speed: number; kind: "normal" | "fast" | "tank" };
+type Enemy = { x: number; y: number; alive: boolean; hp: number; speed: number; kind: "normal" | "fast" | "tank"; phase: number; shoot: number };
+type EnemyShot = { x: number; y: number; vx: number };
+type Boss = { x: number; y: number; hp: number; maxHp: number; dir: number; shoot: number };
 type Shot = { x: number; y: number };
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; color: string; size: number };
 type Game = {
-  x: number; enemies: Enemy[]; shots: Shot[]; particles: Particle[]; score: number; lives: number;
-  wave: number; spawned: number; quota: number; between: number;
+  x: number; enemies: Enemy[]; shots: Shot[]; enemyShots: EnemyShot[]; particles: Particle[]; score: number; lives: number;
+  stage: number; wave: number; spawned: number; between: number; boss: Boss | null; time: number;
   spawn: number; fire: number; last: number; active: boolean; paused: boolean;
   shake: number; hurtFlash: number; invulnerable: number;
 };
 
-function explode(g: Game, x: number, y: number, color: string) {
-  for (let i = 0; i < 16; i++) {
+function explode(g: Game, x: number, y: number, color: string, count = 16) {
+  for (let i = 0; i < count; i++) {
     const angle = (i / 16) * Math.PI * 2 + Math.random() * 0.4;
     const speed = 60 + Math.random() * 140;
     g.particles.push({
@@ -21,15 +23,19 @@ function explode(g: Game, x: number, y: number, color: string) {
   }
 }
 
-// Each wave sends more enemies, faster, and closer together.
-function waveQuota(wave: number) {
-  return 8 + (wave - 1) * 4;
+// A stage has 10 waves; waves 1-9 are enemy waves and wave 10 is a boss.
+// Waves get a little harder inside a stage, and stages get harder overall.
+function waveQuota(stage: number, wave: number) {
+  return 4 + wave + stage;
 }
-function waveSpawnInterval(wave: number) {
-  return Math.max(0.35, 1.15 - (wave - 1) * 0.09);
+function waveSpawnInterval(stage: number, wave: number) {
+  return Math.max(0.35, 0.9 - (stage - 1) * 0.1 - (wave - 1) * 0.04);
 }
-function waveEnemySpeed(wave: number) {
-  return 55 + (wave - 1) * 9;
+function waveEnemySpeed(stage: number, wave: number) {
+  return 58 + (stage - 1) * 12 + (wave - 1) * 5;
+}
+function bossHp(stage: number) {
+  return 25 + (stage - 1) * 20;
 }
 
 const WIDTH = 360;
@@ -50,13 +56,13 @@ const SHIPS = [
 
 export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShip?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const gameRef = useRef<Game>({ x: WIDTH / 2, enemies: [], shots: [], score: 0, lives: 3, wave: 1, spawned: 0, quota: waveQuota(1), between: 0, spawn: 0, fire: 0, last: 0, active: false, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0 });
+  const gameRef = useRef<Game>({ x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: 1, wave: 1, spawned: 0, between: 0, boss: null, time: 0, spawn: 0, fire: 0, last: 0, active: false, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0 });
   const inputRef = useRef({ left: false, right: false, shoot: false });
   const [status, setStatus] = useState<"ready" | "playing" | "paused" | "over">("ready");
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
+  const [stage, setStage] = useState(1);
   const [wave, setWave] = useState(1);
-  const [enemiesLeft, setEnemiesLeft] = useState(waveQuota(1));
   const [bestScore, setBestScore] = useState(() => Number(localStorage.getItem("battleBestScore") || 0));
   const shipImage = useRef<HTMLImageElement | null>(null);
 
@@ -99,8 +105,18 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
         ctx.font = enemy.kind === "tank" ? "40px sans-serif" : enemy.kind === "fast" ? "24px sans-serif" : "30px sans-serif";
         ctx.fillText(enemy.kind === "tank" ? "👹" : enemy.kind === "fast" ? "🛸" : "👾", enemy.x, enemy.y);
       }
+      if (g.boss) {
+        ctx.font = "84px sans-serif";
+        ctx.fillText("👽", g.boss.x, g.boss.y);
+        ctx.fillStyle = "#334155"; ctx.fillRect(40, 14, WIDTH - 80, 12);
+        ctx.fillStyle = "#ef4444"; ctx.fillRect(40, 14, (WIDTH - 80) * Math.max(0, g.boss.hp / g.boss.maxHp), 12);
+        ctx.fillStyle = "white"; ctx.font = "bold 12px sans-serif";
+        ctx.fillText(`👽 בוס שלב ${g.stage}`, WIDTH / 2, 44);
+      }
       ctx.fillStyle = "#6ff7ff";
       for (const shot of g.shots) ctx.fillRect(shot.x - 3, shot.y, 6, 16);
+      ctx.fillStyle = "#f87171";
+      for (const shot of g.enemyShots) { ctx.beginPath(); ctx.arc(shot.x, shot.y, 5, 0, Math.PI * 2); ctx.fill(); }
       for (const p of g.particles) {
         ctx.globalAlpha = Math.max(0, Math.min(1, p.life * 2));
         ctx.fillStyle = p.color;
@@ -116,9 +132,9 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
       if (g.active && g.between > 0) {
         ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0, 170, WIDTH, 92);
         ctx.fillStyle = "white"; ctx.font = "bold 25px sans-serif";
-        ctx.fillText(`⭐ שלב ${g.wave}`, WIDTH / 2, 215);
+        ctx.fillText(g.wave === 10 ? "⚠️ גל 10 — בוס!" : `⭐ שלב ${g.stage} · גל ${g.wave}/10`, WIDTH / 2, 215);
         ctx.font = "16px sans-serif";
-        ctx.fillText(`${g.quota} אויבים בדרך!`, WIDTH / 2, 243);
+        ctx.fillText(g.wave === 10 ? "התכונן!" : `${waveQuota(g.stage, g.wave)} אויבים בדרך!`, WIDTH / 2, 243);
       } else if (!g.active || g.paused) {
         ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0, 170, WIDTH, 92);
         ctx.fillStyle = "white"; ctx.font = "bold 25px sans-serif";
@@ -134,20 +150,23 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
         if (inputRef.current.left) g.x -= moveSpeed * dt;
         if (inputRef.current.right) g.x += moveSpeed * dt;
         g.x = Math.max(28, Math.min(WIDTH - 28, g.x));
-        g.spawn += dt; g.fire += dt;
+        g.spawn += dt; g.fire += dt; g.time += dt;
         if (g.between > 0) {
           g.between -= dt;
-        } else if (g.spawned < g.quota && g.spawn >= waveSpawnInterval(g.wave)) {
+          if (g.between <= 0 && g.wave === 10 && !g.boss) {
+            g.boss = { x: WIDTH / 2, y: 95, hp: bossHp(g.stage), maxHp: bossHp(g.stage), dir: 1, shoot: 1.2 };
+          }
+        } else if (g.wave < 10 && g.spawned < waveQuota(g.stage, g.wave) && g.spawn >= waveSpawnInterval(g.stage, g.wave)) {
           const roll = Math.random();
-          const kind = g.wave >= 5 && roll < 0.12 ? "tank" : g.wave >= 3 && roll < 0.3 ? "fast" : "normal";
-          const baseSpeed = waveEnemySpeed(g.wave);
+          const kind = g.stage >= 2 && roll < 0.15 ? "tank" : (g.stage >= 2 || g.wave >= 4) && roll < 0.35 ? "fast" : "normal";
+          const baseSpeed = waveEnemySpeed(g.stage, g.wave);
           g.enemies.push({
             x: 22 + Math.random() * (WIDTH - 44), y: -25, alive: true, kind,
             hp: kind === "tank" ? 3 : 1,
             speed: kind === "fast" ? baseSpeed * 1.7 : kind === "tank" ? baseSpeed * 0.6 : baseSpeed,
+            phase: Math.random() * Math.PI * 2, shoot: 1 + Math.random() * 2,
           });
           g.spawned += 1; g.spawn = 0;
-          setEnemiesLeft(g.quota - g.spawned + g.enemies.length);
         }
         if (inputRef.current.shoot && g.fire >= fireRate) {
           if (shotCount === 1) g.shots.push({ x: g.x, y: HEIGHT - 85 });
@@ -164,8 +183,43 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
         g.invulnerable = Math.max(0, g.invulnerable - dt);
         for (const p of g.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; p.life -= dt; }
         g.particles = g.particles.filter(p => p.life > 0);
-        for (const enemy of g.enemies) enemy.y += enemy.speed * dt;
+        for (const enemy of g.enemies) {
+          enemy.y += enemy.speed * dt;
+          if (enemy.kind === "fast") enemy.x += Math.sin(g.time * 4 + enemy.phase) * 70 * dt;
+          enemy.x = Math.max(20, Math.min(WIDTH - 20, enemy.x));
+          if (g.stage >= 2 && enemy.y > 0 && enemy.y < HEIGHT - 160) {
+            enemy.shoot -= dt;
+            if (enemy.shoot <= 0) {
+              g.enemyShots.push({ x: enemy.x, y: enemy.y + 14, vx: 0 });
+              enemy.shoot = Math.max(1.1, 2.8 - g.stage * 0.25) + Math.random() * 1.4;
+            }
+          }
+        }
+        if (g.boss) {
+          const boss = g.boss;
+          boss.x += boss.dir * (55 + g.stage * 12) * dt;
+          if (boss.x < 55 || boss.x > WIDTH - 55) boss.dir *= -1;
+          boss.y = 95 + Math.sin(g.time * 1.6) * 16;
+          boss.shoot -= dt;
+          if (boss.shoot <= 0) {
+            const spread = g.stage >= 2 ? [-70, 0, 70] : [0];
+            for (const vx of spread) g.enemyShots.push({ x: boss.x, y: boss.y + 42, vx });
+            boss.shoot = Math.max(0.6, 1.5 - g.stage * 0.15);
+          }
+        }
         for (const shot of g.shots) shot.y -= 390 * dt;
+        for (const shot of g.enemyShots) {
+          shot.y += 215 * dt; shot.x += shot.vx * dt;
+          if (Math.abs(shot.x - g.x) < 24 && shot.y > HEIGHT - 78 && shot.y < HEIGHT - 30) {
+            shot.y = HEIGHT + 50;
+            explode(g, g.x, HEIGHT - 55, "#ef4444");
+            if (g.invulnerable <= 0) {
+              g.lives -= 1; setLives(g.lives);
+              g.shake = 0.35; g.hurtFlash = 0.35; g.invulnerable = 1.2;
+            }
+          }
+        }
+        g.enemyShots = g.enemyShots.filter(shot => shot.y < HEIGHT + 20);
         for (const enemy of g.enemies) {
           if (!enemy.alive) continue;
           for (const shot of g.shots) {
@@ -191,9 +245,26 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
             }
           } else if (enemy.alive && enemy.y > HEIGHT + 15) { enemy.alive = false; }
         }
+        if (g.boss) {
+          for (const shot of g.shots) {
+            if (Math.abs(shot.x - g.boss.x) < 46 && Math.abs(shot.y - g.boss.y) < 44) {
+              shot.y = -100; g.boss.hp -= 1;
+              explode(g, shot.x, g.boss.y + 30, "#facc15", 5);
+              if (g.boss.hp <= 0) {
+                explode(g, g.boss.x, g.boss.y, "#fb923c", 60);
+                g.shake = 0.5;
+                g.score += 1500 + g.stage * 500; setScore(g.score);
+                g.boss = null; g.enemyShots = [];
+                g.stage += 1; g.wave = 1; g.spawned = 0; g.between = 1.6; g.spawn = 0;
+                if (g.lives < 5) { g.lives += 1; setLives(g.lives); }
+                setStage(g.stage); setWave(g.wave);
+              }
+              break;
+            }
+          }
+        }
         g.enemies = g.enemies.filter(e => e.alive);
         g.shots = g.shots.filter(s => s.y > -20);
-        setEnemiesLeft(g.quota - g.spawned + g.enemies.length);
         if (g.lives <= 0) {
           g.active = false; setStatus("over"); inputRef.current = { left: false, right: false, shoot: false };
           if (g.score > Number(localStorage.getItem("battleBestScore") || 0)) {
@@ -201,11 +272,9 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
             setBestScore(g.score);
           }
         }
-        else if (g.between <= 0 && g.spawned >= g.quota && g.enemies.length === 0) {
-          // Wave cleared: next wave has more enemies. Every 3rd wave grants a life (max 5).
-          g.wave += 1; g.spawned = 0; g.quota = waveQuota(g.wave); g.between = 2.2; g.spawn = 0;
-          if (g.wave % 3 === 1 && g.lives < 5) { g.lives += 1; setLives(g.lives); }
-          setWave(g.wave); setEnemiesLeft(g.quota);
+        else if (g.between <= 0 && g.wave < 10 && g.spawned >= waveQuota(g.stage, g.wave) && g.enemies.length === 0) {
+          g.wave += 1; g.spawned = 0; g.between = 1.6; g.spawn = 0; g.enemyShots = [];
+          setWave(g.wave);
         }
       }
       draw(); frame = requestAnimationFrame(tick);
@@ -229,9 +298,9 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
   }, [moveSpeed, fireRate, shotCount]);
 
   const start = () => {
-    gameRef.current = { x: WIDTH / 2, enemies: [], shots: [], score: 0, lives: 3, wave: 1, spawned: 0, quota: waveQuota(1), between: 2.2, spawn: 0, fire: 0, last: performance.now(), active: true, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0 };
+    gameRef.current = { x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: 1, wave: 1, spawned: 0, between: 1.6, boss: null, time: 0, spawn: 0, fire: 0, last: performance.now(), active: true, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0 };
     inputRef.current = { left: false, right: false, shoot: false };
-    setScore(0); setLives(3); setWave(1); setEnemiesLeft(waveQuota(1)); setStatus("playing");
+    setScore(0); setLives(3); setStage(1); setWave(1); setStatus("playing");
   };
   const togglePause = () => {
     const g = gameRef.current;
@@ -272,7 +341,7 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
     <section className="card" dir="rtl">
       <h2>🎮 Space Battle</h2>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 10, fontWeight: 700 }}>
-        <span>🏆 {score} · שיא {Math.max(bestScore, score)}</span><span>שלב {wave} · 👾 {enemiesLeft}</span><span>{"❤️".repeat(Math.max(0, lives))}</span>
+        <span>🏆 {score} · שיא {Math.max(bestScore, score)}</span><span>שלב {stage} · גל {wave}/10</span><span>{"❤️".repeat(Math.max(0, lives))}</span>
       </div>
       <div style={{ fontSize: 12, textAlign: "center", marginBottom: 8, opacity: 0.85 }}>
         🚀 {ship.name} | ⚡ מהירות {moveSpeed} | 🔫 {shotCount === 1 ? "ירייה אחת" : shotCount === 2 ? "ירייה כפולה" : "ירייה משולשת"}
