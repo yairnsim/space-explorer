@@ -5,6 +5,7 @@ import MissionCard from "./components/MissionCard";
 import PlanetMap from "./components/PlanetMap";
 import Garage from "./components/Garage";
 import TreasureBox from "./components/TreasureBox";
+import SpaceBattle from "./components/SpaceBattle";
 import "./styles/app.css";
 
 export type GameData = {
@@ -94,6 +95,10 @@ return (
     setGameData={setGameData}
   />
 )}
+
+      {screen === "battle" && (
+        <SpaceBattle selectedShip={selectedShip} />
+      )}
 
       {screen === "achievements" && (
 <Achievements
@@ -228,6 +233,18 @@ if (pin !== "2026") {
 >
   <div>🛸</div>
   <div>מוסך</div>
+</button>
+
+<button
+  className={
+    screen === "battle"
+      ? "activeNav"
+      : ""
+  }
+  onClick={() => setScreen("battle")}
+>
+  <div>🎮</div>
+  <div>משחק</div>
 </button>
 
 <button
