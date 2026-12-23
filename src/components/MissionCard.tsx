@@ -33,16 +33,33 @@ export default function MissionCard({
   gameData: GameData;
   setGameData: any;
 }) {
-  const [checks, setChecks] = useState([
-    false,
-    false,
-    false,
-  ]);
+  const [checks, setChecks] = useState<boolean[]>(() => {
+    try {
+      const saved = JSON.parse(
+        localStorage.getItem("missionChecks") || "[false,false,false]"
+      );
+      return [!!saved[0], !!saved[1], !!saved[2]];
+    } catch {
+      return [false, false, false];
+    }
+  });
 
-  const [seconds, setSeconds] = useState(0);
+  // The timer is based on a saved start timestamp, so it keeps counting
+  // while the app is in the background or on another screen.
+  const [seconds, setSeconds] = useState(() =>
+    Math.floor(
+      Number(localStorage.getItem("missionElapsedBeforePause") || 0) +
+        (localStorage.getItem("missionRunning") === "true"
+          ? (Date.now() -
+              Number(localStorage.getItem("missionStartedAt") || Date.now())) /
+            1000
+          : 0)
+    )
+  );
 
-  const [running, setRunning] =
-    useState(false);
+  const [running, setRunning] = useState(
+    () => localStorage.getItem("missionRunning") === "true"
+  );
 
   const [confetti, setConfetti] =
     useState(false);
@@ -53,11 +70,24 @@ export default function MissionCard({
   useEffect(() => {
     if (!running) return;
 
-    const i = setInterval(() => {
-      setSeconds((v) => v + 1);
-    }, 1000);
+    const update = () => {
+      const startedAt = Number(
+        localStorage.getItem("missionStartedAt") || Date.now()
+      );
+      const before = Number(
+        localStorage.getItem("missionElapsedBeforePause") || 0
+      );
+      setSeconds(Math.floor(before + (Date.now() - startedAt) / 1000));
+    };
 
-    return () => clearInterval(i);
+    update();
+    const i = setInterval(update, 250);
+    document.addEventListener("visibilitychange", update);
+
+    return () => {
+      clearInterval(i);
+      document.removeEventListener("visibilitychange", update);
+    };
   }, [running]);
 
   const completed =
@@ -68,6 +98,13 @@ export default function MissionCard({
       return;
 
     setRunning(false);
+    localStorage.setItem("missionRunning", "false");
+    localStorage.removeItem("missionStartedAt");
+    localStorage.removeItem("missionElapsedBeforePause");
+    localStorage.removeItem("missionChecks");
+    localStorage.setItem("treasureReady", "true");
+    localStorage.setItem("treasureOpened", "false");
+    localStorage.removeItem("treasureReward");
 
     const previousBest = Number(
       localStorage.getItem("bestTime") || 0
@@ -205,6 +242,10 @@ export default function MissionCard({
               n[i] = !n[i];
 
               setChecks(n);
+              localStorage.setItem(
+                "missionChecks",
+                JSON.stringify(n)
+              );
             }}
           />
 
@@ -236,6 +277,17 @@ export default function MissionCard({
 
           setSeconds(0);
 
+          localStorage.setItem("missionStartedAt", String(Date.now()));
+          localStorage.setItem("missionElapsedBeforePause", "0");
+          localStorage.setItem("missionRunning", "true");
+          localStorage.setItem(
+            "missionChecks",
+            JSON.stringify([false, false, false])
+          );
+          localStorage.setItem("treasureReady", "false");
+          localStorage.setItem("treasureOpened", "false");
+          localStorage.removeItem("treasureReward");
+
           setGameData({
             ...gameData,
             treasureReady: false,
@@ -251,9 +303,18 @@ export default function MissionCard({
         {seconds > 0 && !result && (
         <button
     className="pauseBtn"
-    onClick={() =>
-      setRunning(!running)
-    }
+    onClick={() => {
+      if (running) {
+        localStorage.setItem("missionElapsedBeforePause", String(seconds));
+        localStorage.setItem("missionRunning", "false");
+        localStorage.removeItem("missionStartedAt");
+        setRunning(false);
+      } else {
+        localStorage.setItem("missionStartedAt", String(Date.now()));
+        localStorage.setItem("missionRunning", "true");
+        setRunning(true);
+      }
+    }}
   >
         {running
          ? "⏸️ עצור"

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { GameData } from "../App";
 import Confetti from "react-confetti";
 
 type Planet = {
@@ -34,8 +35,15 @@ const planets: Planet[] = [
   { name: "👑 Cosmic Kingdom", unlockAt: 300, xpBonus: 2500, coinBonus: 2500 },
 ];
 
-export default function PlanetMap() {
-  const missions = Number(localStorage.getItem("missions") || 0);
+export default function PlanetMap({
+  gameData,
+  setGameData,
+}: {
+  gameData?: GameData;
+  setGameData?: (data: GameData) => void;
+}) {
+  const missions =
+    gameData?.missions ?? Number(localStorage.getItem("missions") || 0);
   const [showConfetti, setShowConfetti] = useState(false);
   const [message, setMessage] = useState("");
 
@@ -46,17 +54,22 @@ export default function PlanetMap() {
     const rewardKey = `planet-${unlocked.unlockAt}`;
     if (localStorage.getItem(rewardKey)) return;
 
-    const xp = Number(localStorage.getItem("xp") || 0) + unlocked.xpBonus;
-    const coins = Number(localStorage.getItem("coins") || 0) + unlocked.coinBonus;
+    const xp =
+      (gameData?.xp ?? Number(localStorage.getItem("xp") || 0)) +
+      unlocked.xpBonus;
+    const coins =
+      (gameData?.coins ?? Number(localStorage.getItem("coins") || 0)) +
+      unlocked.coinBonus;
 
     localStorage.setItem("xp", String(xp));
     localStorage.setItem("coins", String(coins));
     localStorage.setItem(rewardKey, "true");
+    if (gameData && setGameData) setGameData({ ...gameData, xp, coins });
 
     setMessage(`🎉 ${unlocked.name} נפתח! +${unlocked.xpBonus} XP +${unlocked.coinBonus} מטבעות`);
     setShowConfetti(true);
     setTimeout(() => setShowConfetti(false), 5000);
-  }, [missions]);
+  }, [missions, gameData, setGameData]);
 
   const nextPlanet = planets.find(p => missions < p.unlockAt);
 

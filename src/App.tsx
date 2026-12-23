@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Achievements from "./components/Achievements";
 import Header from "./components/Header";
 import MissionCard from "./components/MissionCard";
@@ -30,6 +30,27 @@ export default function App(){
   localStorage.getItem("selectedShip") || "explorer"
   );
  const [screen, setScreen] = useState("home");
+ const [missionSeconds, setMissionSeconds] = useState<number | null>(null);
+
+ // Keep the mission timer visible on every screen while a mission is running.
+ useEffect(() => {
+  const update = () => {
+   if (localStorage.getItem("missionRunning") !== "true") {
+    setMissionSeconds(null);
+    return;
+   }
+   const startedAt = Number(localStorage.getItem("missionStartedAt") || Date.now());
+   const before = Number(localStorage.getItem("missionElapsedBeforePause") || 0);
+   setMissionSeconds(Math.floor(before + (Date.now() - startedAt) / 1000));
+  };
+  update();
+  const i = setInterval(update, 500);
+  document.addEventListener("visibilitychange", update);
+  return () => {
+   clearInterval(i);
+   document.removeEventListener("visibilitychange", update);
+  };
+ }, []);
  const SHIP_COSTS: Record<string, number> = {
   explorer: 0,
   falcon: 100,
@@ -69,6 +90,7 @@ return (
         coins={gameData.coins}
         streak={gameData.streak}
         selectedShip={selectedShip}
+        missionSeconds={missionSeconds}
       />
 
       {screen === "home" && (
@@ -78,7 +100,10 @@ return (
             setGameData={setGameData}
           />
 
-          <PlanetMap />
+          <PlanetMap
+            gameData={gameData}
+            setGameData={setGameData}
+          />
 
           <TreasureBox
             gameData={gameData}

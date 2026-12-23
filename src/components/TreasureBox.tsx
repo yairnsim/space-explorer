@@ -16,7 +16,13 @@ export default function TreasureBox({
   gameData: GameData;
   setGameData: any;
 }) {
-  const [reward, setReward] = useState<any>(null);
+  const [reward, setReward] = useState<any>(() => {
+    try {
+      return JSON.parse(localStorage.getItem("treasureReward") || "null");
+    } catch {
+      return null;
+    }
+  });
   const [confetti, setConfetti] = useState(false);
 
   useEffect(() => {
@@ -50,6 +56,10 @@ export default function TreasureBox({
         "coins",
         String(newCoins)
     );
+
+    localStorage.setItem("treasureReady", "false");
+    localStorage.setItem("treasureOpened", "true");
+    localStorage.setItem("treasureReward", JSON.stringify(r));
 
     setGameData({
       ...gameData,

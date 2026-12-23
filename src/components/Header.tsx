@@ -3,6 +3,7 @@ type HeaderProps = {
   coins: number;
   streak: number;
   selectedShip: string;
+  missionSeconds?: number | null;
 };
 
 function getLevel(xp: number) {
@@ -43,6 +44,7 @@ export default function Header({
   coins,
   streak,
   selectedShip,
+  missionSeconds,
 }: HeaderProps) {
  
   const shipIcon =
@@ -71,6 +73,13 @@ export default function Header({
           className="headerShip"/></div>
       <h1>סייר החלל</h1>
       <div>🔥 רצף {streak} ימים</div>
+      {missionSeconds !== null && missionSeconds !== undefined && (
+        <div>
+          ⏱️ משימה רצה:{" "}
+          {String(Math.floor(missionSeconds / 60)).padStart(2, "0")}:
+          {String(missionSeconds % 60).padStart(2, "0")}
+        </div>
+      )}
       <div>⭐ Level {level}</div>
       <div>🪙 {coins}</div>
       <div className="xp">XP {xp}</div>
