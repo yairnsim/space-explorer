@@ -9,12 +9,19 @@ type Game = {
 
 const WIDTH = 360;
 const HEIGHT = 480;
-const SHIPS: Record<string, string> = {
-  explorer: "01_Explorer.png", falcon: "02_Falcon.png", titan: "03_Titan.png",
-  lightning: "04_Lightning.png", orbiter: "05_Orbiter.png", "lunar-x": "06_Lunar_X.png",
-  "mars-runner": "07_Mars_Runner.png", nova: "08_Nova.png",
-  "galaxy-rider": "09_Galaxy_Rider.png", "cosmic-king": "10_Cosmic_King.png",
-};
+
+const SHIPS = [
+  { id: "explorer", name: "Explorer", image: "01_Explorer.png" },
+  { id: "falcon", name: "Falcon", image: "02_Falcon.png" },
+  { id: "titan", name: "Titan", image: "03_Titan.png" },
+  { id: "lightning", name: "Lightning", image: "04_Lightning.png" },
+  { id: "orbiter", name: "Orbiter", image: "05_Orbiter.png" },
+  { id: "lunar-x", name: "Lunar X", image: "06_Lunar_X.png" },
+  { id: "mars-runner", name: "Mars Runner", image: "07_Mars_Runner.png" },
+  { id: "nova", name: "Nova", image: "08_Nova.png" },
+  { id: "galaxy-rider", name: "Galaxy Rider", image: "09_Galaxy_Rider.png" },
+  { id: "cosmic-king", name: "Cosmic King", image: "10_Cosmic_King.png" },
+];
 
 export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShip?: string }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -26,11 +33,17 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
   const [wave, setWave] = useState(1);
   const shipImage = useRef<HTMLImageElement | null>(null);
 
+  const shipIndex = Math.max(0, SHIPS.findIndex(s => s.id === selectedShip.toLowerCase()));
+  const ship = SHIPS[shipIndex];
+  const moveSpeed = 220 + shipIndex * 15;
+  const fireRate = 0.23 - shipIndex * 0.01;
+  const shotCount = shipIndex >= 8 ? 3 : shipIndex >= 5 ? 2 : 1;
+
   useEffect(() => {
     const img = new Image();
-    img.src = `/ships_icons/${SHIPS[selectedShip.toLowerCase()] ?? SHIPS.explorer}`;
+    img.src = `/ships_icons/${ship.image}`;
     shipImage.current = img;
-  }, [selectedShip]);
+  }, [ship.image]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -38,6 +51,7 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
     const ctx = canvas.getContext("2d");
     if (!ctx) return;
     let frame = 0;
+
     const draw = () => {
       const g = gameRef.current;
       ctx.clearRect(0, 0, WIDTH, HEIGHT);
@@ -59,6 +73,7 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
         ctx.fillText(g.lives <= 0 ? "GAME OVER" : g.paused ? "⏸ PAUSED" : "SPACE BATTLE", WIDTH / 2, 223);
       }
     };
+
     const tick = (now: number) => {
       const g = gameRef.current;
       const dt = Math.min((now - (g.last || now)) / 1000, 0.05);
@@ -66,14 +81,23 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
       if (g.active && !g.paused) {
         g.elapsed += dt;
         const difficulty = 1 + Math.floor(g.elapsed / 25);
-        if (inputRef.current.left) g.x -= 220 * dt;
-        if (inputRef.current.right) g.x += 220 * dt;
+        if (inputRef.current.left) g.x -= moveSpeed * dt;
+        if (inputRef.current.right) g.x += moveSpeed * dt;
         g.x = Math.max(28, Math.min(WIDTH - 28, g.x));
         g.spawn += dt; g.fire += dt;
         if (g.spawn >= Math.max(0.35, 1.25 - difficulty * 0.09)) {
           g.enemies.push({ x: 22 + Math.random() * (WIDTH - 44), y: -25, alive: true }); g.spawn = 0;
         }
-        if (inputRef.current.shoot && g.fire >= 0.23) { g.shots.push({ x: g.x, y: HEIGHT - 85 }); g.fire = 0; }
+        if (inputRef.current.shoot && g.fire >= fireRate) {
+          if (shotCount === 1) g.shots.push({ x: g.x, y: HEIGHT - 85 });
+          if (shotCount === 2) {
+            g.shots.push({ x: g.x - 12, y: HEIGHT - 85 }, { x: g.x + 12, y: HEIGHT - 85 });
+          }
+          if (shotCount === 3) {
+            g.shots.push({ x: g.x - 18, y: HEIGHT - 85 }, { x: g.x, y: HEIGHT - 85 }, { x: g.x + 18, y: HEIGHT - 85 });
+          }
+          g.fire = 0;
+        }
         for (const enemy of g.enemies) enemy.y += (48 + difficulty * 12) * dt;
         for (const shot of g.shots) shot.y -= 390 * dt;
         for (const enemy of g.enemies) {
@@ -94,7 +118,9 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
       }
       draw(); frame = requestAnimationFrame(tick);
     };
+
     frame = requestAnimationFrame(tick);
+
     const keyDown = (e: KeyboardEvent) => {
       if (["ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault();
       if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") inputRef.current.left = true;
@@ -108,7 +134,7 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
     };
     window.addEventListener("keydown", keyDown); window.addEventListener("keyup", keyUp);
     return () => { cancelAnimationFrame(frame); window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); };
-  }, []);
+  }, [moveSpeed, fireRate, shotCount]);
 
   const start = () => {
     gameRef.current = { x: WIDTH / 2, enemies: [], shots: [], score: 0, lives: 3, elapsed: 0, spawn: 0, fire: 0, last: performance.now(), active: true, paused: false };
@@ -123,22 +149,54 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
     setStatus(g.paused ? "paused" : "playing");
   };
   const bind = (key: "left" | "right" | "shoot") => ({
-    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); inputRef.current[key] = true; },
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); inputRef.current[key] = true;
+    },
     onPointerUp: () => { inputRef.current[key] = false; },
     onPointerCancel: () => { inputRef.current[key] = false; },
     onLostPointerCapture: () => { inputRef.current[key] = false; },
+    onContextMenu: (e: React.MouseEvent<HTMLButtonElement>) => e.preventDefault(),
   });
-  const controlStyle: React.CSSProperties = { border: 0, borderRadius: 14, padding: "15px 18px", color: "white", background: "#2563eb", fontSize: 20, fontWeight: 700, touchAction: "none", userSelect: "none" };
+
+  const controlStyle: React.CSSProperties = {
+    width: 68, height: 68, flexShrink: 0, padding: 0,
+    border: "2px solid #38bdf8", borderRadius: "50%",
+    color: "white", background: "linear-gradient(145deg, #1e3a8a, #0b1738)",
+    fontSize: 28, fontWeight: 700, cursor: "pointer",
+    boxShadow: "0 0 14px rgba(56,189,248,0.4)",
+    touchAction: "none", userSelect: "none",
+    WebkitUserSelect: "none", WebkitTouchCallout: "none",
+    WebkitTapHighlightColor: "transparent",
+  };
+  const shootStyle: React.CSSProperties = {
+    ...controlStyle, width: 82, height: 82,
+    background: "linear-gradient(145deg, #8b5cf6, #5b21b6)",
+    border: "3px solid #c4b5fd",
+    boxShadow: "0 0 18px rgba(139,92,246,0.5)",
+    fontSize: 38, display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1,
+  };
+
   return (
     <section className="card" dir="rtl">
       <h2>🎮 Space Battle</h2>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 10, fontWeight: 700 }}>
         <span>🏆 {score}</span><span>שלב {wave}</span><span>{"❤️".repeat(Math.max(0, lives))}</span>
       </div>
+      <div style={{ fontSize: 12, textAlign: "center", marginBottom: 8, opacity: 0.85 }}>
+        🚀 {ship.name} | ⚡ מהירות {moveSpeed} | 🔫 {shotCount === 1 ? "ירייה אחת" : shotCount === 2 ? "ירייה כפולה" : "ירייה משולשת"}
+      </div>
       <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} aria-label="זירת קרב חלל" style={{ width: "100%", height: "auto", display: "block", borderRadius: 16, border: "1px solid #40618a" }} />
-      <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", gap: 8, marginTop: 12 }}>
-        <div style={{ display: "flex", gap: 8 }}><button type="button" style={controlStyle} {...bind("right")} aria-label="ימינה">➡️</button><button type="button" style={controlStyle} {...bind("left")} aria-label="שמאלה">⬅️</button></div>
-        <button type="button" style={{ ...controlStyle, background: "#e76f21", flex: 1 }} {...bind("shoot")}>🔫 ירי</button>
+      <div dir="rtl" style={{
+        display: "flex", justifyContent: "space-between", alignItems: "center",
+        gap: 8, marginTop: 12, padding: "12px 8px", borderRadius: 20,
+        background: "#0b1026", touchAction: "none", userSelect: "none",
+        WebkitUserSelect: "none", WebkitTouchCallout: "none"
+      }}>
+        <div style={{ display: "flex", gap: 8 }}>
+          <button type="button" style={controlStyle} {...bind("right")} aria-label="ימינה">▶</button>
+          <button type="button" style={controlStyle} {...bind("left")} aria-label="שמאלה">◀</button>
+        </div>
+        <button type="button" style={shootStyle} {...bind("shoot")} aria-label="ירי">✦</button>
       </div>
       <p style={{ fontSize: 13, opacity: 0.8, textAlign: "center" }}>לחיצה ממושכת לתנועה ולירי. במחשב: חצים ומקש רווח.</p>
       {status === "ready" || status === "over" ? <button type="button" className="startBtn" onClick={start}>{status === "over" ? "🔄 משחק חדש" : "🚀 התחל משחק"}</button> : <button type="button" className="pauseBtn" onClick={togglePause}>{status === "paused" ? "▶️ המשך" : "⏸️ עצור"}</button>}
