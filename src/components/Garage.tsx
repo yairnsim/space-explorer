@@ -1,14 +1,14 @@
 const SHIPS = [
-  { id: "explorer",     image: "/ships/01_Explorer.png",     name:  "Explorer",     cost: 0 },
-  { id: "falcon",       image: "/ships/02_Falcon.png",       name:  "Falcon",       cost: 100 },
-  { id: "titan",        image: "/ships/03_Titan.png",        name:  "Titan",        cost: 250 },
-  { id: "lightning",    image: "/ships/04_Lightning.png",    name: "Lightning",     cost: 500 },
-  { id: "orbiter",      image: "/ships/05_Orbiter.png",      name:  "Orbiter",      cost: 1000 },
-  { id: "lunar-x",      image: "/ships/06_Lunar_X.png",      name:  "Lunar_X",      cost: 1500 },
-  { id: "mars-runner",  image: "/ships/07_Mars_Runner.png",  name:  "Mars_Runner",  cost: 2500 },
-  { id: "nova",         image: "/ships/08_Nova.png",         name:  "Nova",         cost: 5000 },
-  { id: "galaxy-rider", image: "/ships/09_Galaxy_Rider.png", name:  "Galaxy_Rider", cost: 10000 },
-  { id: "cosmic-king",  image: "/ships/10_Cosmic_King.png",  name:  "Cosmic_King",  cost: 25000 },
+  { id: "explorer",     image: "/ships/01_Explorer.png",     name:  "Explorer",     cost: 0, damage: 1 },
+  { id: "falcon",       image: "/ships/02_Falcon.png",       name:  "Falcon",       cost: 100, damage: 1 },
+  { id: "titan",        image: "/ships/03_Titan.png",        name:  "Titan",        cost: 250, damage: 2 },
+  { id: "lightning",    image: "/ships/04_Lightning.png",    name: "Lightning",     cost: 500, damage: 2 },
+  { id: "orbiter",      image: "/ships/05_Orbiter.png",      name:  "Orbiter",      cost: 1000, damage: 2 },
+  { id: "lunar-x",      image: "/ships/06_Lunar_X.png",      name:  "Lunar_X",      cost: 1500, damage: 2 },
+  { id: "mars-runner",  image: "/ships/07_Mars_Runner.png",  name:  "Mars_Runner",  cost: 1500, damage: 3 },
+  { id: "nova",         image: "/ships/08_Nova.png",         name:  "Nova",         cost: 3000, damage: 3 },
+  { id: "galaxy-rider", image: "/ships/09_Galaxy_Rider.png", name:  "Galaxy_Rider", cost: 6000, damage: 3 },
+  { id: "cosmic-king",  image: "/ships/10_Cosmic_King.png",  name:  "Cosmic_King",  cost: 12000, damage: 4 },
 ];
 
 export default function Garage({
@@ -30,11 +30,19 @@ export default function Garage({
 
   const activeShip = selectedShip;
 
+  // Ships must be bought in order: only the next ship can be purchased.
+  const nextShipIndex = SHIPS.findIndex((ship) => !ownedShips.includes(ship.id));
+
   function buyOrSelect(ship: (typeof SHIPS)[0]) {
     if (ownedShips.includes(ship.id)) {
       localStorage.setItem("selectedShip", ship.id);
       localStorage.setItem("ship", ship.name);
       setSelectedShip(ship.id);
+      return;
+    }
+
+    if (SHIPS.indexOf(ship) !== nextShipIndex) {
+      alert(`קודם צריך לקנות את ${SHIPS[nextShipIndex].name}`);
       return;
     }
 
@@ -74,7 +82,7 @@ export default function Garage({
 
       <div className="garageScroller">
 
-      {SHIPS.map((ship) => (
+      {SHIPS.map((ship, index) => (
         <div
           key={ship.id}
           className="garageItem"
@@ -85,6 +93,11 @@ export default function Garage({
             alt={ship.name}
             className="shipImage"
           />
+          <div style={{ fontSize: 12, textAlign: "center", marginBottom: 6 }}>
+            {ship.name}
+            <br />
+            💥 נזק {ship.damage} · מומלץ לשלב {index + 1}
+          </div>
 
 {ownedShips.includes(ship.id) ? (
   <button
@@ -102,15 +115,17 @@ export default function Garage({
 ) : (
   <button
     className={
-      coins >= ship.cost
+      index === nextShipIndex && coins >= ship.cost
         ? "garageBtn buy"
         : "garageBtn locked"
     }
     onClick={() => buyOrSelect(ship)}
   >
-    {coins >= ship.cost
-      ? "🪙 " + ship.cost
-      : "🔒 " + ship.cost}
+    {index !== nextShipIndex
+      ? `🔒 קודם ${SHIPS[nextShipIndex].name}`
+      : coins >= ship.cost
+        ? "🪙 " + ship.cost
+        : "🔒 " + ship.cost}
   </button>
           )}
         </div>

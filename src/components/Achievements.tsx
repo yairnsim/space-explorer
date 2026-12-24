@@ -138,6 +138,25 @@ const levelAchievements = [
   },
 ];
 
+  const battleBestStage = Number(localStorage.getItem("battleBestStage") || 0);
+  const battleBossWins = Number(localStorage.getItem("battleBossWins") || 0);
+  const battleEnemiesKilled = Number(localStorage.getItem("battleEnemiesKilled") || 0);
+  const battleBestScore = Number(localStorage.getItem("battleBestScore") || 0);
+  const gameCompleted = localStorage.getItem("gameCompleted") === "true";
+
+  const battleAchievements = [
+    { title: "👾 100 אויבים בקרב", unlocked: battleEnemiesKilled >= 100, progress: `${Math.min(battleEnemiesKilled, 100)} / 100` },
+    { title: "👾 500 אויבים בקרב", unlocked: battleEnemiesKilled >= 500, progress: `${Math.min(battleEnemiesKilled, 500)} / 500` },
+    { title: "👾 1000 אויבים בקרב", unlocked: battleEnemiesKilled >= 1000, progress: `${Math.min(battleEnemiesKilled, 1000)} / 1000` },
+    { title: "👽 בוס ראשון", unlocked: battleBossWins >= 1, progress: `${Math.min(battleBossWins, 1)} / 1` },
+    { title: "👽 10 ניצחונות על בוסים", unlocked: battleBossWins >= 10, progress: `${Math.min(battleBossWins, 10)} / 10` },
+    { title: "⭐ להגיע לשלב 5", unlocked: battleBestStage >= 5, progress: `${Math.min(battleBestStage, 5)} / 5` },
+    { title: "⭐ להגיע לשלב 8", unlocked: battleBestStage >= 8, progress: `${Math.min(battleBestStage, 8)} / 8` },
+    { title: "🏆 שיא 10,000 בקרב", unlocked: battleBestScore >= 10000, progress: `${Math.min(battleBestScore, 10000).toLocaleString()} / 10,000` },
+    { title: "🏆 שיא 25,000 בקרב", unlocked: battleBestScore >= 25000, progress: `${Math.min(battleBestScore, 25000).toLocaleString()} / 25,000` },
+    { title: "👑 לנצח את הבוס האחרון ולסיים את המשחק", unlocked: gameCompleted, progress: gameCompleted ? "1 / 1" : "0 / 1" },
+  ];
+
   return (
     <div className="card">
       <h2>🏆 הישגים</h2>
@@ -210,6 +229,26 @@ const levelAchievements = [
   <h3>⭐ רמות</h3>
 
   {levelAchievements.map((achievement) => (
+    <div
+      key={achievement.title}
+      className="achievementItem"
+    >
+      <div>
+        {achievement.unlocked ? "✅" : "🔒"}{" "}
+        {achievement.title}
+      </div>
+
+      <div className="achievementProgress">
+        {achievement.progress}
+      </div>
+    </div>
+  ))}
+</div>
+
+<div className="achievementPage">
+  <h3>🎮 קרב החלל</h3>
+
+  {battleAchievements.map((achievement) => (
     <div
       key={achievement.title}
       className="achievementItem"

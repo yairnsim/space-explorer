@@ -122,7 +122,11 @@ return (
 )}
 
       {screen === "battle" && (
-        <SpaceBattle selectedShip={selectedShip} />
+        <SpaceBattle
+          selectedShip={selectedShip}
+          gameData={gameData}
+          setGameData={setGameData}
+        />
       )}
 
       {screen === "achievements" && (

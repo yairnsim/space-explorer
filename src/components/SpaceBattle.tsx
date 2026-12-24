@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import type { GameData } from "../App";
 
 type Enemy = { x: number; y: number; alive: boolean; hp: number; speed: number; kind: "normal" | "fast" | "tank"; phase: number; shoot: number };
 type EnemyShot = { x: number; y: number; vx: number };
@@ -34,27 +35,45 @@ function waveSpawnInterval(stage: number, wave: number) {
 function waveEnemySpeed(stage: number, wave: number) {
   return 58 + (stage - 1) * 12 + (wave - 1) * 5;
 }
+// Boss strength is tuned per stage so each spaceship can push a bit further.
+// The final boss regenerates faster than any ship except Cosmic King can
+// damage it, so finishing the game requires the last spaceship.
+const BOSS_HP = [30, 50, 80, 110, 150, 220, 340, 380, 600, 900];
+const BOSS_REGEN = [0, 0, 2, 3, 4, 6, 12, 14, 28, 65];
+const FIRST_CLEAR_BONUS = [30, 50, 80, 120, 180, 250, 500, 1000, 2000, 5000];
+const MAX_STAGE = 10;
 function bossHp(stage: number) {
-  return 25 + (stage - 1) * 20;
+  return BOSS_HP[Math.min(stage, MAX_STAGE) - 1];
+}
+function bossRegen(stage: number) {
+  return BOSS_REGEN[Math.min(stage, MAX_STAGE) - 1];
 }
 
 const WIDTH = 360;
 const HEIGHT = 480;
 
 const SHIPS = [
-  { id: "explorer", name: "Explorer", image: "01_Explorer.png" },
-  { id: "falcon", name: "Falcon", image: "02_Falcon.png" },
-  { id: "titan", name: "Titan", image: "03_Titan.png" },
-  { id: "lightning", name: "Lightning", image: "04_Lightning.png" },
-  { id: "orbiter", name: "Orbiter", image: "05_Orbiter.png" },
-  { id: "lunar-x", name: "Lunar X", image: "06_Lunar_X.png" },
-  { id: "mars-runner", name: "Mars Runner", image: "07_Mars_Runner.png" },
-  { id: "nova", name: "Nova", image: "08_Nova.png" },
-  { id: "galaxy-rider", name: "Galaxy Rider", image: "09_Galaxy_Rider.png" },
-  { id: "cosmic-king", name: "Cosmic King", image: "10_Cosmic_King.png" },
+  { id: "explorer", name: "Explorer", image: "01_Explorer.png", damage: 1 },
+  { id: "falcon", name: "Falcon", image: "02_Falcon.png", damage: 1 },
+  { id: "titan", name: "Titan", image: "03_Titan.png", damage: 2 },
+  { id: "lightning", name: "Lightning", image: "04_Lightning.png", damage: 2 },
+  { id: "orbiter", name: "Orbiter", image: "05_Orbiter.png", damage: 2 },
+  { id: "lunar-x", name: "Lunar X", image: "06_Lunar_X.png", damage: 2 },
+  { id: "mars-runner", name: "Mars Runner", image: "07_Mars_Runner.png", damage: 3 },
+  { id: "nova", name: "Nova", image: "08_Nova.png", damage: 3 },
+  { id: "galaxy-rider", name: "Galaxy Rider", image: "09_Galaxy_Rider.png", damage: 3 },
+  { id: "cosmic-king", name: "Cosmic King", image: "10_Cosmic_King.png", damage: 4 },
 ];
 
-export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShip?: string }) {
+export default function SpaceBattle({
+  selectedShip = "explorer",
+  gameData,
+  setGameData,
+}: {
+  selectedShip?: string;
+  gameData?: GameData;
+  setGameData?: (data: GameData) => void;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<Game>({ x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: 1, wave: 1, spawned: 0, between: 0, boss: null, time: 0, spawn: 0, fire: 0, last: 0, active: false, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0 });
   const inputRef = useRef({ left: false, right: false, shoot: false });
@@ -64,6 +83,13 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
   const [stage, setStage] = useState(1);
   const [wave, setWave] = useState(1);
   const [bestScore, setBestScore] = useState(() => Number(localStorage.getItem("battleBestScore") || 0));
+  const [unlockedStage, setUnlockedStage] = useState(() =>
+    Math.min(MAX_STAGE, Math.max(1, Number(localStorage.getItem("battleUnlockedStage") || 1)))
+  );
+  const [selectedStage, setSelectedStage] = useState(() =>
+    Math.min(MAX_STAGE, Math.max(1, Number(localStorage.getItem("battleUnlockedStage") || 1)))
+  );
+  const [awardMessage, setAwardMessage] = useState("");
   const shipImage = useRef<HTMLImageElement | null>(null);
 
   const shipIndex = Math.max(0, SHIPS.findIndex(s => s.id === selectedShip.toLowerCase()));
@@ -71,6 +97,7 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
   const moveSpeed = 220 + shipIndex * 15;
   const fireRate = 0.23 - shipIndex * 0.01;
   const shotCount = shipIndex >= 8 ? 3 : shipIndex >= 5 ? 2 : 1;
+  const damage = ship.damage;
 
   useEffect(() => {
     const img = new Image();
@@ -197,6 +224,7 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
         }
         if (g.boss) {
           const boss = g.boss;
+          boss.hp = Math.min(boss.maxHp, boss.hp + bossRegen(g.stage) * dt);
           boss.x += boss.dir * (55 + g.stage * 12) * dt;
           if (boss.x < 55 || boss.x > WIDTH - 55) boss.dir *= -1;
           boss.y = 95 + Math.sin(g.time * 1.6) * 16;
@@ -224,11 +252,12 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
           if (!enemy.alive) continue;
           for (const shot of g.shots) {
             if (Math.abs(enemy.x - shot.x) < 20 && Math.abs(enemy.y - shot.y) < 22) {
-              shot.y = -100; enemy.hp -= 1;
+              shot.y = -100; enemy.hp -= damage;
               if (enemy.hp <= 0) {
                 enemy.alive = false;
                 explode(g, enemy.x, enemy.y - 12, enemy.kind === "tank" ? "#fb923c" : enemy.kind === "fast" ? "#c4b5fd" : "#6ff7ff");
                 g.score += enemy.kind === "tank" ? 300 : enemy.kind === "fast" ? 150 : 100;
+                localStorage.setItem("battleEnemiesKilled", String(Number(localStorage.getItem("battleEnemiesKilled") || 0) + 1));
                 setScore(g.score);
               } else {
                 explode(g, enemy.x, enemy.y - 12, "#facc15");
@@ -248,16 +277,50 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
         if (g.boss) {
           for (const shot of g.shots) {
             if (Math.abs(shot.x - g.boss.x) < 46 && Math.abs(shot.y - g.boss.y) < 44) {
-              shot.y = -100; g.boss.hp -= 1;
+              shot.y = -100; g.boss.hp -= damage;
               explode(g, shot.x, g.boss.y + 30, "#facc15", 5);
               if (g.boss.hp <= 0) {
                 explode(g, g.boss.x, g.boss.y, "#fb923c", 60);
                 g.shake = 0.5;
                 g.score += 1500 + g.stage * 500; setScore(g.score);
                 g.boss = null; g.enemyShots = [];
-                g.stage += 1; g.wave = 1; g.spawned = 0; g.between = 1.6; g.spawn = 0;
-                if (g.lives < 5) { g.lives += 1; setLives(g.lives); }
-                setStage(g.stage); setWave(g.wave);
+                const clearedStage = g.stage;
+                let cleared: number[];
+                try { cleared = JSON.parse(localStorage.getItem("battleClearedStages") || "[]"); } catch { cleared = []; }
+                const firstClear = !cleared.includes(clearedStage);
+                if (firstClear) {
+                  cleared.push(clearedStage);
+                  localStorage.setItem("battleClearedStages", JSON.stringify(cleared));
+                }
+                const coinAward = firstClear
+                  ? FIRST_CLEAR_BONUS[clearedStage - 1]
+                  : clearedStage * 2;
+                const newCoins = Number(localStorage.getItem("coins") || 0) + coinAward;
+                localStorage.setItem("coins", String(newCoins));
+                if (gameData && setGameData) setGameData({ ...gameData, coins: newCoins });
+                localStorage.setItem("battleBossWins", String(Number(localStorage.getItem("battleBossWins") || 0) + 1));
+                const bestStage = Math.max(clearedStage, Number(localStorage.getItem("battleBestStage") || 0));
+                localStorage.setItem("battleBestStage", String(bestStage));
+                const nextUnlocked = Math.min(MAX_STAGE, Math.max(clearedStage + 1, Number(localStorage.getItem("battleUnlockedStage") || 1)));
+                localStorage.setItem("battleUnlockedStage", String(nextUnlocked));
+                setUnlockedStage(nextUnlocked);
+                if (clearedStage >= MAX_STAGE) {
+                  localStorage.setItem("gameCompleted", "true");
+                  setAwardMessage(`🏆 ניצחת את הבוס האחרון וסיימת את המשחק! +${coinAward} מטבעות`);
+                  g.active = false; setStatus("over");
+                  inputRef.current = { left: false, right: false, shoot: false };
+                  if (g.score > Number(localStorage.getItem("battleBestScore") || 0)) {
+                    localStorage.setItem("battleBestScore", String(g.score));
+                    setBestScore(g.score);
+                  }
+                } else {
+                  setAwardMessage(firstClear
+                    ? `🎉 עברת את שלב ${clearedStage} לראשונה! +${coinAward} מטבעות`
+                    : `👽 ניצחת את הבוס של שלב ${clearedStage}! +${coinAward} מטבעות`);
+                  g.stage += 1; g.wave = 1; g.spawned = 0; g.between = 1.6; g.spawn = 0;
+                  if (g.lives < 5) { g.lives += 1; setLives(g.lives); }
+                  setStage(g.stage); setWave(g.wave);
+                }
               }
               break;
             }
@@ -295,12 +358,12 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
     };
     window.addEventListener("keydown", keyDown); window.addEventListener("keyup", keyUp);
     return () => { cancelAnimationFrame(frame); window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); };
-  }, [moveSpeed, fireRate, shotCount]);
+  }, [moveSpeed, fireRate, shotCount, damage, gameData, setGameData]);
 
   const start = () => {
-    gameRef.current = { x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: 1, wave: 1, spawned: 0, between: 1.6, boss: null, time: 0, spawn: 0, fire: 0, last: performance.now(), active: true, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0 };
+    gameRef.current = { x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: selectedStage, wave: 1, spawned: 0, between: 1.6, boss: null, time: 0, spawn: 0, fire: 0, last: performance.now(), active: true, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0 };
     inputRef.current = { left: false, right: false, shoot: false };
-    setScore(0); setLives(3); setStage(1); setWave(1); setStatus("playing");
+    setScore(0); setLives(3); setStage(selectedStage); setWave(1); setAwardMessage(""); setStatus("playing");
   };
   const togglePause = () => {
     const g = gameRef.current;
@@ -344,8 +407,29 @@ export default function SpaceBattle({ selectedShip = "explorer" }: { selectedShi
         <span>🏆 {score} · שיא {Math.max(bestScore, score)}</span><span>שלב {stage} · גל {wave}/10</span><span>{"❤️".repeat(Math.max(0, lives))}</span>
       </div>
       <div style={{ fontSize: 12, textAlign: "center", marginBottom: 8, opacity: 0.85 }}>
-        🚀 {ship.name} | ⚡ מהירות {moveSpeed} | 🔫 {shotCount === 1 ? "ירייה אחת" : shotCount === 2 ? "ירייה כפולה" : "ירייה משולשת"}
+        🚀 {ship.name} | ⚡ מהירות {moveSpeed} | 🔫 {shotCount === 1 ? "ירייה אחת" : shotCount === 2 ? "ירייה כפולה" : "ירייה משולשת"} | 💥 נזק {damage}
       </div>
+      <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "center", marginBottom: 8 }}>
+        {Array.from({ length: MAX_STAGE }, (_, i) => i + 1).map((n) => (
+          <button
+            key={n}
+            type="button"
+            disabled={n > unlockedStage || status === "playing" || status === "paused"}
+            onClick={() => { setSelectedStage(n); setStage(n); }}
+            style={{
+              minWidth: 44, padding: "8px 6px", borderRadius: 10, fontWeight: 700,
+              border: selectedStage === n ? "2px solid #38bdf8" : "1px solid #40618a",
+              background: n > unlockedStage ? "#1e293b" : selectedStage === n ? "#1e3a8a" : "#0b1738",
+              color: n > unlockedStage ? "#64748b" : "white",
+            }}
+          >
+            {n > unlockedStage ? `🔒 ${n}` : n === MAX_STAGE ? `👑 ${n}` : n}
+          </button>
+        ))}
+      </div>
+      {awardMessage && (
+        <div style={{ textAlign: "center", fontWeight: 700, marginBottom: 8 }}>{awardMessage}</div>
+      )}
       <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} aria-label="זירת קרב חלל" style={{ width: "100%", height: "auto", display: "block", borderRadius: 16, border: "1px solid #40618a" }} />
       <div dir="rtl" style={{
         display: "flex", justifyContent: "space-between", alignItems: "center",
