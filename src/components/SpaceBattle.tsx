@@ -129,12 +129,16 @@ export default function SpaceBattle({
       const img = shipImage.current;
       const blinking = g.invulnerable > 0 && Math.floor(g.invulnerable * 10) % 2 === 0;
       if (!blinking) {
-        if (img?.complete && img.naturalWidth > 0) ctx.drawImage(img, g.x - 34, HEIGHT - 84, 68, 68);
+        if (img?.complete && img.naturalWidth > 0) {
+          ctx.drawImage(img, g.x - 34, HEIGHT - 84, 68, 68);
+        } else {
+          ctx.font = "42px sans-serif"; ctx.textAlign = "center";
+          ctx.fillText("🚀", g.x, HEIGHT - 29);
+        }
         if (g.shieldUntil > g.time) {
           ctx.strokeStyle = ship.color; ctx.lineWidth = 3;
           ctx.beginPath(); ctx.arc(g.x, HEIGHT - 50, 44, 0, Math.PI * 2); ctx.stroke();
         }
-        else { ctx.font = "42px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🚀", g.x, HEIGHT - 29); }
       }
       ctx.textAlign = "center";
       for (const enemy of g.enemies) {
