@@ -1,3 +1,5 @@
+import { spriteArt } from "../assets/spriteArt";
+
 type HeaderProps = {
   xp: number;
   coins: number;
@@ -63,19 +65,7 @@ export default function Header({
   missionSeconds,
 }: HeaderProps) {
  
-  const shipIcon =
-  `/ships_icons/${{
-    explorer: "01_Explorer.png",
-    falcon: "02_Falcon.png",
-    titan: "03_Titan.png",
-    lightning: "04_Lightning.png",
-    orbiter: "05_Orbiter.png",
-    "lunar-x": "06_Lunar_X.png",
-    "mars-runner": "07_Mars_Runner.png",
-    nova: "08_Nova.png",
-    "galaxy-rider": "09_Galaxy_Rider.png",
-    "cosmic-king": "10_Cosmic_King.png",
-  }[selectedShip]}`;
+  const shipIcon = spriteArt[selectedShip] || spriteArt.explorer;
   const level = getLevel(xp);
   const nextLevelXp = getNextLevelXp(xp);
   const levelStartXp = getLevelStartXp(xp);

@@ -1,16 +1,20 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameData } from "../App";
+import { spriteArt } from "../assets/spriteArt";
 
 type Enemy = { x: number; y: number; alive: boolean; hp: number; speed: number; kind: "normal" | "fast" | "tank"; phase: number; shoot: number };
 type EnemyShot = { x: number; y: number; vx: number };
 type Boss = { x: number; y: number; hp: number; maxHp: number; dir: number; shoot: number };
-type Shot = { x: number; y: number };
+type Shot = { x: number; y: number; vx?: number };
+type Missile = { x: number; y: number; vx: number; vy: number; dead?: boolean };
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; color: string; size: number };
 type Game = {
   x: number; enemies: Enemy[]; shots: Shot[]; enemyShots: EnemyShot[]; particles: Particle[]; score: number; lives: number;
   stage: number; wave: number; spawned: number; between: number; boss: Boss | null; time: number;
   spawn: number; fire: number; last: number; active: boolean; paused: boolean;
   shake: number; hurtFlash: number; invulnerable: number;
+  charge: number; specialQueued: boolean; missiles: Missile[];
+  spreadUntil: number; rapidUntil: number; shieldUntil: number; slowUntil: number;
 };
 
 function explode(g: Game, x: number, y: number, color: string, count = 16) {
@@ -53,16 +57,16 @@ const WIDTH = 360;
 const HEIGHT = 480;
 
 const SHIPS = [
-  { id: "explorer", name: "Explorer", image: "01_Explorer.png", damage: 1 },
-  { id: "falcon", name: "Falcon", image: "02_Falcon.png", damage: 1 },
-  { id: "titan", name: "Titan", image: "03_Titan.png", damage: 2 },
-  { id: "lightning", name: "Lightning", image: "04_Lightning.png", damage: 2 },
-  { id: "orbiter", name: "Orbiter", image: "05_Orbiter.png", damage: 2 },
-  { id: "lunar-x", name: "Lunar X", image: "06_Lunar_X.png", damage: 2 },
-  { id: "mars-runner", name: "Mars Runner", image: "07_Mars_Runner.png", damage: 3 },
-  { id: "nova", name: "Nova", image: "08_Nova.png", damage: 3 },
-  { id: "galaxy-rider", name: "Galaxy Rider", image: "09_Galaxy_Rider.png", damage: 3 },
-  { id: "cosmic-king", name: "Cosmic King", image: "10_Cosmic_King.png", damage: 4 },
+  { id: "explorer", name: "Explorer", image: "01_Explorer.png", damage: 1, color: "#38bdf8", weapon: "ירי מפוזר", weaponIcon: "🌀" },
+  { id: "falcon", name: "Falcon", image: "02_Falcon.png", damage: 1, color: "#60a5fa", weapon: "ירי מהיר", weaponIcon: "⚡" },
+  { id: "titan", name: "Titan", image: "03_Titan.png", damage: 2, color: "#facc15", weapon: "פצצת טיטאן", weaponIcon: "💣" },
+  { id: "lightning", name: "Lightning", image: "04_Lightning.png", damage: 2, color: "#fb7185", weapon: "שרשרת ברקים", weaponIcon: "🌩️" },
+  { id: "orbiter", name: "Orbiter", image: "05_Orbiter.png", damage: 2, color: "#22d3ee", weapon: "מגן מסלולי", weaponIcon: "🛡️" },
+  { id: "lunar-x", name: "Lunar X", image: "06_Lunar_X.png", damage: 2, color: "#4ade80", weapon: "טילי ירח", weaponIcon: "🌙" },
+  { id: "mars-runner", name: "Mars Runner", image: "07_Mars_Runner.png", damage: 3, color: "#fb923c", weapon: "גל אש", weaponIcon: "🔥" },
+  { id: "nova", name: "Nova", image: "08_Nova.png", damage: 3, color: "#c084fc", weapon: "פיצוץ נובה", weaponIcon: "💜" },
+  { id: "galaxy-rider", name: "Galaxy Rider", image: "09_Galaxy_Rider.png", damage: 3, color: "#a5f3fc", weapon: "האטת זמן", weaponIcon: "⏳" },
+  { id: "cosmic-king", name: "Cosmic King", image: "10_Cosmic_King.png", damage: 4, color: "#fbbf24", weapon: "סופרנובה", weaponIcon: "👑" },
 ];
 
 export default function SpaceBattle({
@@ -75,7 +79,7 @@ export default function SpaceBattle({
   setGameData?: (data: GameData) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const gameRef = useRef<Game>({ x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: 1, wave: 1, spawned: 0, between: 0, boss: null, time: 0, spawn: 0, fire: 0, last: 0, active: false, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0 });
+  const gameRef = useRef<Game>({ x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: 1, wave: 1, spawned: 0, between: 0, boss: null, time: 0, spawn: 0, fire: 0, last: 0, active: false, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0, charge: 0, specialQueued: false, missiles: [], spreadUntil: 0, rapidUntil: 0, shieldUntil: 0, slowUntil: 0 });
   const inputRef = useRef({ left: false, right: false, shoot: false });
   const [status, setStatus] = useState<"ready" | "playing" | "paused" | "over">("ready");
   const [score, setScore] = useState(0);
@@ -90,6 +94,7 @@ export default function SpaceBattle({
     Math.min(MAX_STAGE, Math.max(1, Number(localStorage.getItem("battleUnlockedStage") || 1)))
   );
   const [awardMessage, setAwardMessage] = useState("");
+  const [charge, setCharge] = useState(0);
   const shipImage = useRef<HTMLImageElement | null>(null);
 
   const shipIndex = Math.max(0, SHIPS.findIndex(s => s.id === selectedShip.toLowerCase()));
@@ -101,7 +106,7 @@ export default function SpaceBattle({
 
   useEffect(() => {
     const img = new Image();
-    img.src = `/ships_icons/${ship.image}`;
+    img.src = spriteArt[ship.id];
     shipImage.current = img;
   }, [ship.image]);
 
@@ -124,7 +129,11 @@ export default function SpaceBattle({
       const img = shipImage.current;
       const blinking = g.invulnerable > 0 && Math.floor(g.invulnerable * 10) % 2 === 0;
       if (!blinking) {
-        if (img?.complete && img.naturalWidth > 0) ctx.drawImage(img, g.x - 27, HEIGHT - 72, 54, 54);
+        if (img?.complete && img.naturalWidth > 0) ctx.drawImage(img, g.x - 34, HEIGHT - 84, 68, 68);
+        if (g.shieldUntil > g.time) {
+          ctx.strokeStyle = ship.color; ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(g.x, HEIGHT - 50, 44, 0, Math.PI * 2); ctx.stroke();
+        }
         else { ctx.font = "42px sans-serif"; ctx.textAlign = "center"; ctx.fillText("🚀", g.x, HEIGHT - 29); }
       }
       ctx.textAlign = "center";
@@ -140,8 +149,22 @@ export default function SpaceBattle({
         ctx.fillStyle = "white"; ctx.font = "bold 12px sans-serif";
         ctx.fillText(`👽 בוס שלב ${g.stage}`, WIDTH / 2, 44);
       }
-      ctx.fillStyle = "#6ff7ff";
-      for (const shot of g.shots) ctx.fillRect(shot.x - 3, shot.y, 6, 16);
+      const shotWidth = 3 + damage * 2;
+      ctx.shadowColor = ship.color; ctx.shadowBlur = 12;
+      ctx.fillStyle = ship.color;
+      for (const shot of g.shots) {
+        ctx.beginPath();
+        ctx.roundRect(shot.x - shotWidth / 2, shot.y, shotWidth, 18, shotWidth / 2);
+        ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath();
+        ctx.roundRect(shot.x - 1.5, shot.y + 2, 3, 10, 2);
+        ctx.fill();
+        ctx.fillStyle = ship.color;
+      }
+      ctx.font = "22px sans-serif";
+      for (const missile of g.missiles) ctx.fillText(ship.weaponIcon, missile.x, missile.y);
+      ctx.shadowBlur = 0;
       ctx.fillStyle = "#f87171";
       for (const shot of g.enemyShots) { ctx.beginPath(); ctx.arc(shot.x, shot.y, 5, 0, Math.PI * 2); ctx.fill(); }
       for (const p of g.particles) {
@@ -178,6 +201,57 @@ export default function SpaceBattle({
         if (inputRef.current.right) g.x += moveSpeed * dt;
         g.x = Math.max(28, Math.min(WIDTH - 28, g.x));
         g.spawn += dt; g.fire += dt; g.time += dt;
+        const slowed = g.slowUntil > g.time;
+        if (g.specialQueued) {
+          g.specialQueued = false;
+          const killEnemies = (list: typeof g.enemies) => {
+            for (const enemy of list) {
+              if (!enemy.alive) continue;
+              enemy.alive = false;
+              explode(g, enemy.x, enemy.y - 12, ship.color);
+              g.score += enemy.kind === "tank" ? 300 : enemy.kind === "fast" ? 150 : 100;
+              localStorage.setItem("battleEnemiesKilled", String(Number(localStorage.getItem("battleEnemiesKilled") || 0) + 1));
+            }
+            setScore(g.score);
+          };
+          const damageBoss = (amount: number) => {
+            if (!g.boss) return;
+            g.boss.hp -= amount;
+            explode(g, g.boss.x, g.boss.y, ship.color, 30);
+            if (g.boss.hp <= 0) {
+              // Let the regular hit handling finish the boss so rewards run once.
+              g.boss.hp = damage;
+              g.shots.push({ x: g.boss.x, y: g.boss.y });
+            }
+          };
+          if (shipIndex === 0) g.spreadUntil = g.time + 6;
+          else if (shipIndex === 1) g.rapidUntil = g.time + 6;
+          else if (shipIndex === 2) { killEnemies(g.enemies); damageBoss(40); g.shake = 0.4; }
+          else if (shipIndex === 3) {
+            killEnemies([...g.enemies].filter((e) => e.alive).slice(0, 5));
+            damageBoss(50);
+          } else if (shipIndex === 4) g.shieldUntil = g.time + 8;
+          else if (shipIndex === 5) {
+            for (let i = 0; i < 6; i++) {
+              const angle = -Math.PI / 2 + (i - 2.5) * 0.35;
+              g.missiles.push({ x: g.x, y: HEIGHT - 85, vx: Math.cos(angle) * 260, vy: Math.sin(angle) * 260 });
+            }
+          } else if (shipIndex === 6) { killEnemies(g.enemies); damageBoss(70); }
+          else if (shipIndex === 7) {
+            for (const enemy of g.enemies) enemy.hp -= 5;
+            killEnemies(g.enemies.filter((e) => e.hp <= 0));
+            g.slowUntil = g.time + 4;
+            damageBoss(90);
+            g.shake = 0.4;
+          } else if (shipIndex === 8) g.slowUntil = g.time + 6;
+          else if (shipIndex === 9) {
+            killEnemies(g.enemies);
+            g.shieldUntil = g.time + 4;
+            damageBoss(180);
+            g.shake = 0.6;
+          }
+          setAwardMessage(`${ship.weaponIcon} ${ship.weapon}!`);
+        }
         if (g.between > 0) {
           g.between -= dt;
           if (g.between <= 0 && g.wave === 10 && !g.boss) {
@@ -195,23 +269,31 @@ export default function SpaceBattle({
           });
           g.spawned += 1; g.spawn = 0;
         }
-        if (inputRef.current.shoot && g.fire >= fireRate) {
-          if (shotCount === 1) g.shots.push({ x: g.x, y: HEIGHT - 85 });
-          if (shotCount === 2) {
-            g.shots.push({ x: g.x - 12, y: HEIGHT - 85 }, { x: g.x + 12, y: HEIGHT - 85 });
-          }
-          if (shotCount === 3) {
-            g.shots.push({ x: g.x - 18, y: HEIGHT - 85 }, { x: g.x, y: HEIGHT - 85 }, { x: g.x + 18, y: HEIGHT - 85 });
+        const currentFireRate = g.rapidUntil > g.time ? fireRate / 2 : fireRate;
+        if (inputRef.current.shoot && g.fire >= currentFireRate) {
+          if (g.spreadUntil > g.time) {
+            for (const vx of [-160, -80, 0, 80, 160]) {
+              g.shots.push({ x: g.x, y: HEIGHT - 85, vx });
+            }
+          } else {
+            if (shotCount === 1) g.shots.push({ x: g.x, y: HEIGHT - 85 });
+            if (shotCount === 2) {
+              g.shots.push({ x: g.x - 12, y: HEIGHT - 85 }, { x: g.x + 12, y: HEIGHT - 85 });
+            }
+            if (shotCount === 3) {
+              g.shots.push({ x: g.x - 18, y: HEIGHT - 85 }, { x: g.x, y: HEIGHT - 85 }, { x: g.x + 18, y: HEIGHT - 85 });
+            }
           }
           g.fire = 0;
         }
         g.shake = Math.max(0, g.shake - dt);
         g.hurtFlash = Math.max(0, g.hurtFlash - dt * 1.4);
         g.invulnerable = Math.max(0, g.invulnerable - dt);
+        if (g.shieldUntil > g.time) g.invulnerable = Math.max(g.invulnerable, 0.1);
         for (const p of g.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; p.life -= dt; }
         g.particles = g.particles.filter(p => p.life > 0);
         for (const enemy of g.enemies) {
-          enemy.y += enemy.speed * dt;
+          enemy.y += enemy.speed * dt * (slowed ? 0.35 : 1);
           if (enemy.kind === "fast") enemy.x += Math.sin(g.time * 4 + enemy.phase) * 70 * dt;
           enemy.x = Math.max(20, Math.min(WIDTH - 20, enemy.x));
           if (g.stage >= 2 && enemy.y > 0 && enemy.y < HEIGHT - 160) {
@@ -235,9 +317,57 @@ export default function SpaceBattle({
             boss.shoot = Math.max(0.6, 1.5 - g.stage * 0.15);
           }
         }
-        for (const shot of g.shots) shot.y -= 390 * dt;
+        for (const shot of g.shots) { shot.y -= 390 * dt; shot.x += (shot.vx || 0) * dt; }
+        for (const missile of g.missiles) {
+          let target: (typeof g.enemies)[number] | null = null;
+          let bestDistance = Infinity;
+          for (const enemy of g.enemies) {
+            if (!enemy.alive) continue;
+            const distance = (enemy.x - missile.x) ** 2 + (enemy.y - missile.y) ** 2;
+            if (distance < bestDistance) { bestDistance = distance; target = enemy; }
+          }
+          if (target) {
+            const angle = Math.atan2(target.y - missile.y, target.x - missile.x);
+            missile.vx += Math.cos(angle) * 900 * dt;
+            missile.vy += Math.sin(angle) * 900 * dt;
+          } else if (g.boss) {
+            const angle = Math.atan2(g.boss.y - missile.y, g.boss.x - missile.x);
+            missile.vx += Math.cos(angle) * 900 * dt;
+            missile.vy += Math.sin(angle) * 900 * dt;
+          }
+          const missileSpeed = Math.hypot(missile.vx, missile.vy) || 1;
+          if (missileSpeed > 380) { missile.vx *= 380 / missileSpeed; missile.vy *= 380 / missileSpeed; }
+          missile.x += missile.vx * dt;
+          missile.y += missile.vy * dt;
+          for (const enemy of g.enemies) {
+            if (enemy.alive && Math.abs(enemy.x - missile.x) < 22 && Math.abs(enemy.y - missile.y) < 24) {
+              missile.dead = true;
+              enemy.hp -= 6;
+              if (enemy.hp <= 0) {
+                enemy.alive = false;
+                explode(g, enemy.x, enemy.y - 12, ship.color);
+                g.score += enemy.kind === "tank" ? 300 : enemy.kind === "fast" ? 150 : 100;
+                setScore(g.score);
+                g.charge = Math.min(100, g.charge + 6);
+                setCharge(g.charge);
+                localStorage.setItem("battleEnemiesKilled", String(Number(localStorage.getItem("battleEnemiesKilled") || 0) + 1));
+              }
+              break;
+            }
+          }
+          if (!missile.dead && g.boss && Math.abs(missile.x - g.boss.x) < 46 && Math.abs(missile.y - g.boss.y) < 44) {
+            missile.dead = true;
+            g.boss.hp -= 6;
+            explode(g, missile.x, g.boss.y + 30, ship.color, 8);
+            if (g.boss.hp <= 0) {
+              g.boss.hp = damage;
+              g.shots.push({ x: g.boss.x, y: g.boss.y });
+            }
+          }
+        }
+        g.missiles = g.missiles.filter((m) => !m.dead && m.y > -30 && m.x > -30 && m.x < WIDTH + 30);
         for (const shot of g.enemyShots) {
-          shot.y += 215 * dt; shot.x += shot.vx * dt;
+          shot.y += 215 * dt * (slowed ? 0.4 : 1); shot.x += shot.vx * dt * (slowed ? 0.4 : 1);
           if (Math.abs(shot.x - g.x) < 24 && shot.y > HEIGHT - 78 && shot.y < HEIGHT - 30) {
             shot.y = HEIGHT + 50;
             explode(g, g.x, HEIGHT - 55, "#ef4444");
@@ -258,6 +388,8 @@ export default function SpaceBattle({
                 explode(g, enemy.x, enemy.y - 12, enemy.kind === "tank" ? "#fb923c" : enemy.kind === "fast" ? "#c4b5fd" : "#6ff7ff");
                 g.score += enemy.kind === "tank" ? 300 : enemy.kind === "fast" ? 150 : 100;
                 localStorage.setItem("battleEnemiesKilled", String(Number(localStorage.getItem("battleEnemiesKilled") || 0) + 1));
+                g.charge = Math.min(100, g.charge + 6);
+                setCharge(g.charge);
                 setScore(g.score);
               } else {
                 explode(g, enemy.x, enemy.y - 12, "#facc15");
@@ -358,12 +490,12 @@ export default function SpaceBattle({
     };
     window.addEventListener("keydown", keyDown); window.addEventListener("keyup", keyUp);
     return () => { cancelAnimationFrame(frame); window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); };
-  }, [moveSpeed, fireRate, shotCount, damage, gameData, setGameData]);
+  }, [moveSpeed, fireRate, shotCount, damage, ship, shipIndex, gameData, setGameData]);
 
   const start = () => {
-    gameRef.current = { x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: selectedStage, wave: 1, spawned: 0, between: 1.6, boss: null, time: 0, spawn: 0, fire: 0, last: performance.now(), active: true, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0 };
+    gameRef.current = { x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: selectedStage, wave: 1, spawned: 0, between: 1.6, boss: null, time: 0, spawn: 0, fire: 0, last: performance.now(), active: true, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0, charge: 0, specialQueued: false, missiles: [], spreadUntil: 0, rapidUntil: 0, shieldUntil: 0, slowUntil: 0 };
     inputRef.current = { left: false, right: false, shoot: false };
-    setScore(0); setLives(3); setStage(selectedStage); setWave(1); setAwardMessage(""); setStatus("playing");
+    setScore(0); setLives(3); setStage(selectedStage); setWave(1); setAwardMessage(""); setCharge(0); setStatus("playing");
   };
   const togglePause = () => {
     const g = gameRef.current;
@@ -407,7 +539,7 @@ export default function SpaceBattle({
         <span>🏆 {score} · שיא {Math.max(bestScore, score)}</span><span>שלב {stage} · גל {wave}/10</span><span>{"❤️".repeat(Math.max(0, lives))}</span>
       </div>
       <div style={{ fontSize: 12, textAlign: "center", marginBottom: 8, opacity: 0.85 }}>
-        🚀 {ship.name} | ⚡ מהירות {moveSpeed} | 🔫 {shotCount === 1 ? "ירייה אחת" : shotCount === 2 ? "ירייה כפולה" : "ירייה משולשת"} | 💥 נזק {damage}
+        🚀 {ship.name} | ⚡ מהירות {moveSpeed} | 🔫 {shotCount === 1 ? "ירייה אחת" : shotCount === 2 ? "ירייה כפולה" : "ירייה משולשת"} | 💥 נזק {damage} | {ship.weaponIcon} {ship.weapon}
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "center", marginBottom: 8 }}>
         {Array.from({ length: MAX_STAGE }, (_, i) => i + 1).map((n) => (
@@ -430,6 +562,9 @@ export default function SpaceBattle({
       {awardMessage && (
         <div style={{ textAlign: "center", fontWeight: 700, marginBottom: 8 }}>{awardMessage}</div>
       )}
+      <div style={{ height: 14, background: "#1e293b", borderRadius: 999, overflow: "hidden", marginBottom: 8 }}>
+        <div style={{ height: "100%", width: `${charge}%`, background: ship.color, transition: "width .15s" }} />
+      </div>
       <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} aria-label="זירת קרב חלל" style={{ width: "100%", height: "auto", display: "block", borderRadius: 16, border: "1px solid #40618a" }} />
       <div dir="rtl" style={{
         display: "flex", justifyContent: "space-between", alignItems: "center",
@@ -441,7 +576,30 @@ export default function SpaceBattle({
           <button type="button" style={controlStyle} {...bind("right")} aria-label="ימינה">▶</button>
           <button type="button" style={controlStyle} {...bind("left")} aria-label="שמאלה">◀</button>
         </div>
-        <button type="button" style={shootStyle} {...bind("shoot")} aria-label="ירי">✦</button>
+        <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
+          <button
+            type="button"
+            aria-label={ship.weapon}
+            disabled={charge < 100 || status !== "playing"}
+            onClick={() => {
+              const g = gameRef.current;
+              if (g.charge >= 100) {
+                g.charge = 0;
+                setCharge(0);
+                g.specialQueued = true;
+              }
+            }}
+            style={{
+              ...controlStyle, width: 64, height: 64, fontSize: 28,
+              border: `3px solid ${ship.color}`,
+              background: "#0b1738",
+              opacity: charge >= 100 ? 1 : 0.4,
+            }}
+          >
+            {ship.weaponIcon}
+          </button>
+          <button type="button" style={shootStyle} {...bind("shoot")} aria-label="ירי">✦</button>
+        </div>
       </div>
       <p style={{ fontSize: 13, opacity: 0.8, textAlign: "center" }}>לחיצה ממושכת לתנועה ולירי. במחשב: חצים ומקש רווח.</p>
       {status === "ready" || status === "over" ? <button type="button" className="startBtn" onClick={start}>{status === "over" ? "🔄 משחק חדש" : "🚀 התחל משחק"}</button> : <button type="button" className="pauseBtn" onClick={togglePause}>{status === "paused" ? "▶️ המשך" : "⏸️ עצור"}</button>}
