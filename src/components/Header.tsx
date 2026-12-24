@@ -38,6 +38,22 @@ function getNextLevelXp(xp: number) {
   return 100000;
 }
 
+function getLevelStartXp(xp: number) {
+  if (xp < 100) return 0;
+  if (xp < 250) return 100;
+  if (xp < 500) return 250;
+  if (xp < 1000) return 500;
+  if (xp < 2000) return 1000;
+  if (xp < 4000) return 2000;
+  if (xp < 8000) return 4000;
+  if (xp < 16000) return 8000;
+  if (xp < 32000) return 16000;
+  if (xp < 50000) return 32000;
+  if (xp < 75000) return 50000;
+
+  return 75000;
+}
+
 
 export default function Header({
   xp,
@@ -62,7 +78,11 @@ export default function Header({
   }[selectedShip]}`;
   const level = getLevel(xp);
   const nextLevelXp = getNextLevelXp(xp);
-  const progress = Math.min((xp / nextLevelXp) * 100, 100);
+  const levelStartXp = getLevelStartXp(xp);
+  const progress = Math.min(
+    ((xp - levelStartXp) / (nextLevelXp - levelStartXp)) * 100,
+    100
+  );
 
   return (
     <div className="card">
