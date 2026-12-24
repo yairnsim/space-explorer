@@ -1,3 +1,4 @@
+import { sounds } from "../sounds";
 import Confetti from "react-confetti";
 import { useState, useEffect } from "react";
 import type { GameData } from "../App";
@@ -35,6 +36,7 @@ export default function TreasureBox({
     const r = rewards[Math.floor(Math.random() * rewards.length)];
 
     setReward(r);
+    sounds.treasure();
     setConfetti(true);
 
     setTimeout(() => {

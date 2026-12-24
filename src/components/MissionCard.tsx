@@ -1,3 +1,4 @@
+import { sounds } from "../sounds";
 import { useEffect, useState } from "react";
 import Confetti from "react-confetti";
 import type { GameData } from "../App";
@@ -113,6 +114,8 @@ export default function MissionCard({
     const isRecord =
       previousBest === 0 ||
       seconds < previousBest;
+
+    if (isRecord) sounds.record(); else sounds.missionDone();
 
     if (isRecord) {
       localStorage.setItem(
@@ -241,6 +244,7 @@ export default function MissionCard({
 
               n[i] = !n[i];
 
+              if (n[i]) sounds.check(); else sounds.uncheck();
               setChecks(n);
               localStorage.setItem(
                 "missionChecks",
