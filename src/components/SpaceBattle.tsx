@@ -1,6 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import type { GameData } from "../App";
 import { spriteArt } from "../assets/spriteArt";
+import { enemyArt } from "../assets/enemyArt";
+import { Crown, Gamepad2, Heart, Lock, Rocket, Trophy, Volume2, VolumeX } from "lucide-react";
+
+const enemyImages: Record<string, HTMLImageElement> = {};
+function enemyImage(key: string) {
+  if (!enemyImages[key]) {
+    const img = new Image();
+    img.src = enemyArt[key];
+    enemyImages[key] = img;
+  }
+  return enemyImages[key];
+}
 import { sounds, isMuted, setMuted } from "../sounds";
 
 type Enemy = { x: number; y: number; alive: boolean; hp: number; speed: number; kind: "normal" | "fast" | "tank"; phase: number; shoot: number };
@@ -135,9 +147,6 @@ export default function SpaceBattle({
       if (!blinking) {
         if (img?.complete && img.naturalWidth > 0) {
           ctx.drawImage(img, g.x - 34, HEIGHT - 84, 68, 68);
-        } else {
-          ctx.font = "42px sans-serif"; ctx.textAlign = "center";
-          ctx.fillText("🚀", g.x, HEIGHT - 29);
         }
         if (g.shieldUntil > g.time) {
           ctx.strokeStyle = ship.color; ctx.lineWidth = 3;
@@ -146,16 +155,28 @@ export default function SpaceBattle({
       }
       ctx.textAlign = "center";
       for (const enemy of g.enemies) {
-        ctx.font = enemy.kind === "tank" ? "40px sans-serif" : enemy.kind === "fast" ? "24px sans-serif" : "30px sans-serif";
-        ctx.fillText(enemy.kind === "tank" ? "👹" : enemy.kind === "fast" ? "🛸" : "👾", enemy.x, enemy.y);
+        // Proportional sizes: fast smallest, tank clearly bigger.
+        const w = enemy.kind === "tank" ? 76 : enemy.kind === "fast" ? 48 : 52;
+        const img = enemyImage(
+          enemy.kind === "tank" ? "enemy-tank" : enemy.kind === "fast" ? "enemy-fast" : "enemy-normal"
+        );
+        if (img.complete && img.naturalWidth > 0) {
+          const h = (img.naturalHeight / img.naturalWidth) * w;
+          ctx.drawImage(img, enemy.x - w / 2, enemy.y - h / 2, w, h);
+        }
       }
       if (g.boss) {
-        ctx.font = "84px sans-serif";
-        ctx.fillText("👽", g.boss.x, g.boss.y);
+        // Boss is clearly the biggest thing on screen.
+        const bossImg = enemyImage("boss");
+        if (bossImg.complete && bossImg.naturalWidth > 0) {
+          const bw = 170;
+          const bh = (bossImg.naturalHeight / bossImg.naturalWidth) * bw;
+          ctx.drawImage(bossImg, g.boss.x - bw / 2, g.boss.y - bh / 2, bw, bh);
+        }
         ctx.fillStyle = "#334155"; ctx.fillRect(40, 14, WIDTH - 80, 12);
         ctx.fillStyle = "#ef4444"; ctx.fillRect(40, 14, (WIDTH - 80) * Math.max(0, g.boss.hp / g.boss.maxHp), 12);
         ctx.fillStyle = "white"; ctx.font = "bold 12px sans-serif";
-        ctx.fillText(`👽 בוס שלב ${g.stage}`, WIDTH / 2, 44);
+        ctx.fillText(`בוס שלב ${g.stage}`, WIDTH / 2, 44);
       }
       const shotWidth = 3 + damage * 2;
       ctx.shadowColor = ship.color; ctx.shadowBlur = 12;
@@ -170,16 +191,21 @@ export default function SpaceBattle({
         ctx.fill();
         ctx.fillStyle = ship.color;
       }
-      ctx.font = "22px sans-serif";
-      for (const missile of g.missiles) ctx.fillText(ship.weaponIcon, missile.x, missile.y);
+      for (const missile of g.missiles) {
+        ctx.fillStyle = ship.color;
+        ctx.beginPath(); ctx.arc(missile.x, missile.y, 7, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "#ffffff";
+        ctx.beginPath(); ctx.arc(missile.x, missile.y, 3, 0, Math.PI * 2); ctx.fill();
+      }
       for (const bonus of g.bonuses) {
-        ctx.fillStyle = "rgba(255,255,255,0.15)";
-        ctx.beginPath(); ctx.arc(bonus.x, bonus.y, 18, 0, Math.PI * 2); ctx.fill();
-        ctx.font = "22px sans-serif";
-        ctx.fillText(
-          bonus.kind === "heart" ? "❤️" : bonus.kind === "triple" ? "🔫" : bonus.kind === "shield" ? "🛡️" : "🪙",
-          bonus.x, bonus.y + 8
+        const img = enemyImage(
+          bonus.kind === "heart" ? "bonus-heart" : bonus.kind === "triple" ? "bonus-shots" : bonus.kind === "shield" ? "bonus-shield" : "bonus-coins"
         );
+        if (img.complete && img.naturalWidth > 0) {
+          const w = 44;
+          const h = (img.naturalHeight / img.naturalWidth) * w;
+          ctx.drawImage(img, bonus.x - w / 2, bonus.y - h / 2, w, h);
+        }
       }
       ctx.shadowBlur = 0;
       ctx.fillStyle = "#f87171";
@@ -199,13 +225,13 @@ export default function SpaceBattle({
       if (g.active && g.between > 0) {
         ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0, 170, WIDTH, 92);
         ctx.fillStyle = "white"; ctx.font = "bold 25px sans-serif";
-        ctx.fillText(g.wave === 10 ? "⚠️ גל 10 — בוס!" : `⭐ שלב ${g.stage} · גל ${g.wave}/10`, WIDTH / 2, 215);
+        ctx.fillText(g.wave === 10 ? "גל 10 — בוס!" : `שלב ${g.stage} · גל ${g.wave}/10`, WIDTH / 2, 215);
         ctx.font = "16px sans-serif";
         ctx.fillText(g.wave === 10 ? "התכונן!" : `${waveQuota(g.stage, g.wave)} אויבים בדרך!`, WIDTH / 2, 243);
       } else if (!g.active || g.paused) {
         ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0, 170, WIDTH, 92);
         ctx.fillStyle = "white"; ctx.font = "bold 25px sans-serif";
-        ctx.fillText(g.lives <= 0 ? "GAME OVER" : g.paused ? "⏸ PAUSED" : "SPACE BATTLE", WIDTH / 2, 223);
+        ctx.fillText(g.lives <= 0 ? "GAME OVER" : g.paused ? "PAUSED" : "SPACE BATTLE", WIDTH / 2, 223);
       }
     };
 
@@ -294,14 +320,13 @@ export default function SpaceBattle({
               g.shots.push({ x: g.x, y: HEIGHT - 85, vx });
             }
           } else {
-            const effectiveShots = g.tripleUntil > g.time ? Math.max(shotCount, 3) : shotCount;
-            if (effectiveShots === 1) g.shots.push({ x: g.x, y: HEIGHT - 85 });
-            if (effectiveShots === 2) {
-              g.shots.push({ x: g.x - 12, y: HEIGHT - 85 }, { x: g.x + 12, y: HEIGHT - 85 });
-            }
-            if (effectiveShots === 3) {
-              g.shots.push({ x: g.x - 18, y: HEIGHT - 85 }, { x: g.x, y: HEIGHT - 85 }, { x: g.x + 18, y: HEIGHT - 85 });
-            }
+            const effectiveShots = g.tripleUntil > g.time ? shotCount + 1 : shotCount;
+            const offsets =
+              effectiveShots === 1 ? [0]
+              : effectiveShots === 2 ? [-12, 12]
+              : effectiveShots === 3 ? [-18, 0, 18]
+              : [-27, -9, 9, 27];
+            for (const dx of offsets) g.shots.push({ x: g.x + dx, y: HEIGHT - 85 });
           }
           g.fire = 0;
           sounds.shoot();
@@ -467,7 +492,7 @@ export default function SpaceBattle({
                 setUnlockedStage(nextUnlocked);
                 if (clearedStage >= MAX_STAGE) {
                   localStorage.setItem("gameCompleted", "true");
-                  setAwardMessage(`🏆 ניצחת את הבוס האחרון וסיימת את המשחק! +${coinAward} מטבעות`);
+                  setAwardMessage(`ניצחת את הבוס האחרון וסיימת את המשחק! +${coinAward} מטבעות`);
                   g.active = false; setStatus("over");
                   inputRef.current = { left: false, right: false, shoot: false };
                   if (g.score > Number(localStorage.getItem("battleBestScore") || 0)) {
@@ -476,8 +501,8 @@ export default function SpaceBattle({
                   }
                 } else {
                   setAwardMessage(firstClear
-                    ? `🎉 עברת את שלב ${clearedStage} לראשונה! +${coinAward} מטבעות`
-                    : `👽 ניצחת את הבוס של שלב ${clearedStage}! +${coinAward} מטבעות`);
+                    ? `עברת את שלב ${clearedStage} לראשונה! +${coinAward} מטבעות`
+                    : `ניצחת את הבוס של שלב ${clearedStage}! +${coinAward} מטבעות`);
                   g.stage += 1; g.wave = 1; g.spawned = 0; g.between = 1.6; g.spawn = 0;
                   if (g.lives < 5) { g.lives += 1; setLives(g.lives); }
                   setStage(g.stage); setWave(g.wave);
@@ -494,19 +519,19 @@ export default function SpaceBattle({
             sounds.pickup();
             if (bonus.kind === "heart") {
               if (g.lives < 5) { g.lives += 1; setLives(g.lives); }
-              setAwardMessage("❤️ לב נוסף!");
+              setAwardMessage("לב נוסף!");
             } else if (bonus.kind === "triple") {
               g.tripleUntil = g.time + 10;
-              setAwardMessage("🔫 ירי משולש ל־10 שניות!");
+              setAwardMessage(`ירייה נוספת ל־10 שניות! עכשיו ${shotCount + 1} יריות`);
             } else if (bonus.kind === "shield") {
               g.shieldUntil = g.time + 6;
-              setAwardMessage("🛡️ מגן ל־6 שניות!");
+              setAwardMessage("מגן ל־6 שניות!");
             } else {
               const newCoins = Number(localStorage.getItem("coins") || 0) + 5;
               localStorage.setItem("coins", String(newCoins));
               if (gameData && setGameData) setGameData({ ...gameData, coins: newCoins });
               sounds.coin();
-              setAwardMessage("🪙 +5 מטבעות!");
+              setAwardMessage("+5 מטבעות!");
             }
           }
         }
@@ -587,20 +612,20 @@ export default function SpaceBattle({
 
   return (
     <section className="card" dir="rtl">
-      <h2>🎮 Space Battle</h2>
+      <h2><Gamepad2 size={22} color="#c084fc" style={{verticalAlign:"-4px"}} /> Space Battle</h2>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 10, fontWeight: 700 }}>
-        <span>🏆 {score} · שיא {Math.max(bestScore, score)}</span><span>שלב {stage} · גל {wave}/10</span><span>{"❤️".repeat(Math.max(0, lives))}</span>
+        <span><Trophy size={17} color="#fbbf24" style={{verticalAlign:"-3px"}} /> {score} · שיא {Math.max(bestScore, score)}</span><span>שלב {stage} · גל {wave}/10</span><span>{Array.from({length: Math.max(0, lives)}).map((_, i) => <Heart key={i} size={17} color="#f87171" fill="#f87171" style={{verticalAlign:"-3px"}} />)}</span>
         <button
           type="button"
           aria-label={muted ? "הפעל צלילים" : "השתק צלילים"}
           onClick={() => { setMuted(!muted); setMutedState(!muted); }}
           style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", padding: 0 }}
         >
-          {muted ? "🔇" : "🔊"}
+          {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
         </button>
       </div>
       <div style={{ fontSize: 12, textAlign: "center", marginBottom: 8, opacity: 0.85 }}>
-        🚀 {ship.name} | ⚡ מהירות {moveSpeed} | 🔫 {shotCount === 1 ? "ירייה אחת" : shotCount === 2 ? "ירייה כפולה" : "ירייה משולשת"} | 💥 נזק {damage} | {ship.weaponIcon} {ship.weapon}
+        <Rocket size={15} color="#fb923c" style={{verticalAlign:"-2px"}} /> {ship.name} | מהירות {moveSpeed} | {shotCount === 1 ? "ירייה אחת" : shotCount === 2 ? "ירייה כפולה" : "ירייה משולשת"} | נזק {damage} | {ship.weapon}
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "center", marginBottom: 8 }}>
         {Array.from({ length: MAX_STAGE }, (_, i) => i + 1).map((n) => (
@@ -616,7 +641,7 @@ export default function SpaceBattle({
               color: n > unlockedStage ? "#64748b" : "white",
             }}
           >
-            {n > unlockedStage ? `🔒 ${n}` : n === MAX_STAGE ? `👑 ${n}` : n}
+            {n > unlockedStage ? <><Lock size={13} style={{verticalAlign:"-2px"}} /> {n}</> : n === MAX_STAGE ? <><Crown size={14} color="#fbbf24" style={{verticalAlign:"-2px"}} /> {n}</> : n}
           </button>
         ))}
       </div>
@@ -663,7 +688,7 @@ export default function SpaceBattle({
         </div>
       </div>
       <p style={{ fontSize: 13, opacity: 0.8, textAlign: "center" }}>לחיצה ממושכת לתנועה ולירי. במחשב: חצים ומקש רווח.</p>
-      {status === "ready" || status === "over" ? <button type="button" className="startBtn" onClick={start}>{status === "over" ? "🔄 משחק חדש" : "🚀 התחל משחק"}</button> : <button type="button" className="pauseBtn" onClick={togglePause}>{status === "paused" ? "▶️ המשך" : "⏸️ עצור"}</button>}
+      {status === "ready" || status === "over" ? <button type="button" className="startBtn" onClick={start}>{status === "over" ? "משחק חדש" : "התחל משחק"}</button> : <button type="button" className="pauseBtn" onClick={togglePause}>{status === "paused" ? "המשך" : "עצור"}</button>}
     </section>
   );
 }
