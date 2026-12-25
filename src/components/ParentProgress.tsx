@@ -1,3 +1,4 @@
+import { ChartLine, Flame } from "lucide-react";
 import { loadHistory, todayKey } from "../missionHistory";
 
 function fmt(totalSeconds: number) {
@@ -12,7 +13,7 @@ export default function ParentProgress() {
   if (history.length === 0) {
     return (
       <div style={{ marginTop: 18 }}>
-        <h3>📈 התקדמות המשימה היומית</h3>
+        <h3><ChartLine size={21} color="#4ade80" style={{verticalAlign:"-4px"}} /> התקדמות המשימה היומית</h3>
         <div style={{ fontSize: 13, opacity: 0.9 }}>
           ההיסטוריה תתחיל להיאסף מהמשימה הבאה שתושלם. אחרי כמה
           ימים יופיע כאן גרף של זמני המשימה.
@@ -42,7 +43,7 @@ export default function ParentProgress() {
 
   return (
     <div style={{ marginTop: 18 }}>
-      <h3>📈 התקדמות המשימה היומית</h3>
+      <h3><ChartLine size={21} color="#4ade80" style={{verticalAlign:"-4px"}} /> התקדמות המשימה היומית</h3>
 
       <div
         style={{
@@ -54,7 +55,7 @@ export default function ParentProgress() {
         }}
       >
         <div style={{ background: "#ffffff14", borderRadius: 12, padding: 10 }}>
-          <div style={{ fontSize: 22, fontWeight: 800 }}>🔥 {streak}</div>
+          <div style={{ fontSize: 22, fontWeight: 800 }}><Flame size={20} color="#fb923c" style={{verticalAlign:"-3px"}} /> {streak}</div>
           <div style={{ fontSize: 11, opacity: 0.85 }}>ימי רצף</div>
         </div>
         <div style={{ background: "#ffffff14", borderRadius: 12, padding: 10 }}>
@@ -94,7 +95,7 @@ export default function ParentProgress() {
       <div style={{ marginTop: 12, fontSize: 13, lineHeight: 1.9 }}>
         {recent.map((r, i) => (
           <div key={i}>
-            ✅ {r.date} · {r.time} · {fmt(r.seconds)} · {r.doseIcon}{" "}
+            {r.date} · {r.time} · {fmt(r.seconds)} · {r.doseIcon}{" "}
             {r.doseLabel} ×{r.doseCount}
           </div>
         ))}

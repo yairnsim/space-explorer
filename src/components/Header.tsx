@@ -1,3 +1,4 @@
+import { Coins, Flame, Star, Timer } from "lucide-react";
 import { spriteArt } from "../assets/spriteArt";
 
 type HeaderProps = {
@@ -82,16 +83,16 @@ export default function Header({
           alt={selectedShip}
           className="headerShip"/></div>
       <h1>סייר החלל</h1>
-      <div>🔥 רצף {streak} ימים</div>
+      <div><Flame size={17} color="#fb923c" style={{verticalAlign:"-3px"}} /> רצף {streak} ימים</div>
       {missionSeconds !== null && missionSeconds !== undefined && (
         <div>
-          ⏱️ משימה רצה:{" "}
+          <Timer size={17} style={{verticalAlign:"-3px"}} /> משימה רצה:{" "}
           {String(Math.floor(missionSeconds / 60)).padStart(2, "0")}:
           {String(missionSeconds % 60).padStart(2, "0")}
         </div>
       )}
-      <div>⭐ Level {level}</div>
-      <div>🪙 {coins}</div>
+      <div><Star size={17} color="#fbbf24" fill="#fbbf24" style={{verticalAlign:"-3px"}} /> Level {level}</div>
+      <div><Coins size={17} color="#fbbf24" style={{verticalAlign:"-3px"}} /> {coins}</div>
       <div className="xp">XP {xp}</div>
 
       <div style={{ marginTop: "12px" }}>

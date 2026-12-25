@@ -1,3 +1,4 @@
+import { KeyRound, Target, Users } from "lucide-react";
 import { useState } from "react";
 import ParentProgress from "./ParentProgress";
 import {
@@ -48,7 +49,7 @@ export default function ParentSettings({
 
   return (
     <div style={{ textAlign: "right" }}>
-      <h3>👨‍👩‍👧 מסך הורים</h3>
+      <h3><Users size={21} style={{verticalAlign:"-4px"}} /> מסך הורים</h3>
 
       <label style={{ fontSize: 14, fontWeight: 700 }}>
         שם הילד (אופציונלי)
@@ -235,7 +236,7 @@ export default function ParentSettings({
         }}
       >
         <div style={{ fontWeight: 800, marginBottom: 8 }}>
-          🎯 המשימה היומית
+          <Target size={18} color="#fb923c" style={{verticalAlign:"-3px"}} /> המשימה היומית
           {settings.childName.trim()
             ? ` של ${settings.childName.trim()}`
             : ""}
@@ -287,7 +288,7 @@ export default function ParentSettings({
 
       {saved && (
         <div style={{ textAlign: "center", marginTop: 8 }}>
-          ✅ נשמר! {settings.count} × {settings.label} ביום
+          נשמר! {settings.count} × {settings.label} ביום
         </div>
       )}
 
@@ -295,7 +296,7 @@ export default function ParentSettings({
 
       <div style={{ marginTop: 18 }}>
         <div style={{ fontSize: 14, fontWeight: 700 }}>
-          🔐 קוד הורים אישי
+          <KeyRound size={18} style={{verticalAlign:"-3px"}} /> קוד הורים אישי
         </div>
         <div style={{ fontSize: 12, opacity: 0.85, margin: "4px 0 8px" }}>
           {localStorage.getItem("parentPin")
@@ -337,7 +338,7 @@ export default function ParentSettings({
               }
               setParentPin(newPin);
               setNewPin("");
-              setPinMessage("✅ הקוד האישי נשמר");
+              setPinMessage("הקוד האישי נשמר");
             }}
             style={{
               padding: "10px 16px",

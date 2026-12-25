@@ -1,3 +1,4 @@
+import { CheckCircle2, Coins, Gamepad2, Lock, Rocket, Star, Trophy } from "lucide-react";
 export default function Achievements({
   streak,
   shipsOwned,
@@ -11,32 +12,32 @@ export default function Achievements({
 }) {
   const missionAchievements = [
   {
-    title: "🚀 משימה ראשונה",
+    title: "משימה ראשונה",
     unlocked: streak >= 1,
     progress: `${Math.min(streak, 1)} / 1`,
   },
   {
-    title: "🚀 10 משימות",
+    title: "10 משימות",
     unlocked: streak >= 10,
     progress: `${Math.min(streak, 10)} / 10`,
   },
   {
-    title: "🚀 25 משימות",
+    title: "25 משימות",
     unlocked: streak >= 25,
     progress: `${Math.min(streak, 25)} / 25`,
   },
   {
-    title: "🚀 50 משימות",
+    title: "50 משימות",
     unlocked: streak >= 50,
     progress: `${Math.min(streak, 50)} / 50`,
   },
   {
-    title: "🚀 100 משימות",
+    title: "100 משימות",
     unlocked: streak >= 100,
     progress: `${Math.min(streak, 100)} / 100`,
   },
   {
-    title: "🚀 250 משימות",
+    title: "250 משימות",
     unlocked: streak >= 250,
     progress: `${Math.min(streak, 250)} / 250`,
   },
@@ -44,17 +45,17 @@ export default function Achievements({
 
   const shipAchievements = [
     {
-      title: "🛸 חללית ראשונה",
+      title: "חללית ראשונה",
       unlocked: shipsOwned >= 1,
       progress: `${Math.min(shipsOwned, 1)} / 1`,
     },
     {
-      title: "🛸 5 חלליות",
+      title: "5 חלליות",
       unlocked: shipsOwned >= 5,
       progress: `${Math.min(shipsOwned, 5)} / 5`,
     },
     {
-      title: "👑 כל החלליות",
+      title: "כל החלליות",
       unlocked: shipsOwned >= 10,
       progress: `${Math.min(shipsOwned, 10)} / 10`,
     },
@@ -62,32 +63,32 @@ export default function Achievements({
 
 const coinAchievements = [
   {
-    title: "🪙 100 מטבעות",
+    title: "100 מטבעות",
     unlocked: lifetimeCoins >= 100,
     progress: `${Math.min(lifetimeCoins, 100)} / 100`,
   },
   {
-    title: "🪙 1000 מטבעות",
+    title: "1000 מטבעות",
     unlocked: lifetimeCoins >= 1000,
     progress: `${Math.min(lifetimeCoins, 1000)} / 1000`,
   },
   {
-    title: "🪙 5000 מטבעות",
+    title: "5000 מטבעות",
     unlocked: lifetimeCoins >= 5000,
     progress: `${Math.min(lifetimeCoins, 5000)} / 5000`,
   },
   {
-    title: "🪙 10000 מטבעות",
+    title: "10000 מטבעות",
     unlocked: lifetimeCoins >= 10000,
     progress: `${Math.min(lifetimeCoins, 10000)} / 10000`,
   },
   {
-    title: "🪙 25000 מטבעות",
+    title: "25000 מטבעות",
     unlocked: lifetimeCoins >= 25000,
     progress: `${Math.min(lifetimeCoins, 25000)} / 25000`,
   },
   {
-    title: "🪙 50000 מטבעות",
+    title: "50000 מטבעות",
     unlocked: lifetimeCoins >= 50000,
     progress: `${Math.min(lifetimeCoins, 50000)} / 50000`,
   },
@@ -107,32 +108,32 @@ const level =
 
 const levelAchievements = [
   {
-    title: "⭐ Level 2",
+    title: "Level 2",
     unlocked: level >= 2,
     progress: `${Math.min(level, 2)} / 2`,
   },
   {
-    title: "⭐ Level 5",
+    title: "Level 5",
     unlocked: level >= 5,
     progress: `${Math.min(level, 5)} / 5`,
   },
   {
-    title: "⭐ Level 7",
+    title: "Level 7",
     unlocked: level >= 7,
     progress: `${Math.min(level, 7)} / 7`,
   },
   {
-    title: "⭐ Level 10",
+    title: "Level 10",
     unlocked: level >= 10,
     progress: `${Math.min(level, 10)} / 10`,
   },
   {
-    title: "🌌 Level 11",
+    title: "Level 11",
     unlocked: level >= 11,
     progress: `${Math.min(level, 11)} / 11`,
   },
   {
-    title: "👑 Level 12",
+    title: "Level 12",
     unlocked: level >= 12,
     progress: `${Math.min(level, 12)} / 12`,
   },
@@ -145,26 +146,26 @@ const levelAchievements = [
   const gameCompleted = localStorage.getItem("gameCompleted") === "true";
 
   const battleAchievements = [
-    { title: "👾 100 אויבים בקרב", unlocked: battleEnemiesKilled >= 100, progress: `${Math.min(battleEnemiesKilled, 100)} / 100` },
-    { title: "👾 500 אויבים בקרב", unlocked: battleEnemiesKilled >= 500, progress: `${Math.min(battleEnemiesKilled, 500)} / 500` },
-    { title: "👾 1000 אויבים בקרב", unlocked: battleEnemiesKilled >= 1000, progress: `${Math.min(battleEnemiesKilled, 1000)} / 1000` },
-    { title: "👽 בוס ראשון", unlocked: battleBossWins >= 1, progress: `${Math.min(battleBossWins, 1)} / 1` },
-    { title: "👽 10 ניצחונות על בוסים", unlocked: battleBossWins >= 10, progress: `${Math.min(battleBossWins, 10)} / 10` },
-    { title: "⭐ להגיע לשלב 5", unlocked: battleBestStage >= 5, progress: `${Math.min(battleBestStage, 5)} / 5` },
-    { title: "⭐ להגיע לשלב 8", unlocked: battleBestStage >= 8, progress: `${Math.min(battleBestStage, 8)} / 8` },
-    { title: "🏆 שיא 10,000 בקרב", unlocked: battleBestScore >= 10000, progress: `${Math.min(battleBestScore, 10000).toLocaleString()} / 10,000` },
-    { title: "🏆 שיא 25,000 בקרב", unlocked: battleBestScore >= 25000, progress: `${Math.min(battleBestScore, 25000).toLocaleString()} / 25,000` },
-    { title: "👑 לנצח את הבוס האחרון ולסיים את המשחק", unlocked: gameCompleted, progress: gameCompleted ? "1 / 1" : "0 / 1" },
+    { title: "100 אויבים בקרב", unlocked: battleEnemiesKilled >= 100, progress: `${Math.min(battleEnemiesKilled, 100)} / 100` },
+    { title: "500 אויבים בקרב", unlocked: battleEnemiesKilled >= 500, progress: `${Math.min(battleEnemiesKilled, 500)} / 500` },
+    { title: "1000 אויבים בקרב", unlocked: battleEnemiesKilled >= 1000, progress: `${Math.min(battleEnemiesKilled, 1000)} / 1000` },
+    { title: "בוס ראשון", unlocked: battleBossWins >= 1, progress: `${Math.min(battleBossWins, 1)} / 1` },
+    { title: "10 ניצחונות על בוסים", unlocked: battleBossWins >= 10, progress: `${Math.min(battleBossWins, 10)} / 10` },
+    { title: "להגיע לשלב 5", unlocked: battleBestStage >= 5, progress: `${Math.min(battleBestStage, 5)} / 5` },
+    { title: "להגיע לשלב 8", unlocked: battleBestStage >= 8, progress: `${Math.min(battleBestStage, 8)} / 8` },
+    { title: "שיא 10,000 בקרב", unlocked: battleBestScore >= 10000, progress: `${Math.min(battleBestScore, 10000).toLocaleString()} / 10,000` },
+    { title: "שיא 25,000 בקרב", unlocked: battleBestScore >= 25000, progress: `${Math.min(battleBestScore, 25000).toLocaleString()} / 25,000` },
+    { title: "לנצח את הבוס האחרון ולסיים את המשחק", unlocked: gameCompleted, progress: gameCompleted ? "1 / 1" : "0 / 1" },
   ];
 
   return (
     <div className="card">
-      <h2>🏆 הישגים</h2>
+      <h2><Trophy size={22} color="#fbbf24" style={{verticalAlign:"-4px"}} /> הישגים</h2>
 
       <div className="achievementScroller">
 
         <div className="achievementPage">
-          <h3>🚀 משימות</h3>
+          <h3><Rocket size={19} color="#fb923c" style={{verticalAlign:"-3px"}} /> משימות</h3>
 
           {missionAchievements.map((achievement) => (
             <div
@@ -172,7 +173,7 @@ const levelAchievements = [
               className="achievementItem"
             >
               <div>
-                {achievement.unlocked ? "✅" : "🔒"}{" "}
+                {achievement.unlocked ? <CheckCircle2 size={16} color="#4ade80" style={{verticalAlign:"-3px"}} /> : <Lock size={16} style={{verticalAlign:"-3px"}} />}{" "}
                 {achievement.title}
               </div>
 
@@ -184,7 +185,7 @@ const levelAchievements = [
         </div>
 
         <div className="achievementPage">
-          <h3>🛸 חלליות</h3>
+          <h3><Rocket size={19} color="#38bdf8" style={{verticalAlign:"-3px"}} /> חלליות</h3>
 
           {shipAchievements.map((achievement) => (
             <div
@@ -192,7 +193,7 @@ const levelAchievements = [
               className="achievementItem"
             >
               <div>
-                {achievement.unlocked ? "✅" : "🔒"}{" "}
+                {achievement.unlocked ? <CheckCircle2 size={16} color="#4ade80" style={{verticalAlign:"-3px"}} /> : <Lock size={16} style={{verticalAlign:"-3px"}} />}{" "}
                 {achievement.title}
               </div>
 
@@ -204,7 +205,7 @@ const levelAchievements = [
         </div>
 
         <div className="achievementPage">
-  <h3>🪙 מטבעות</h3>
+  <h3><Coins size={19} color="#fbbf24" style={{verticalAlign:"-3px"}} /> מטבעות</h3>
 
   {coinAchievements.map((achievement) => (
     <div
@@ -213,8 +214,8 @@ const levelAchievements = [
     >
       <div>
         {achievement.unlocked
-          ? "✅"
-          : "🔒"}{" "}
+          ? <CheckCircle2 size={16} color="#4ade80" style={{verticalAlign:"-3px"}} />
+          : <Lock size={16} style={{verticalAlign:"-3px"}} />}{" "}
         {achievement.title}
       </div>
 
@@ -226,7 +227,7 @@ const levelAchievements = [
 </div>
 
 <div className="achievementPage">
-  <h3>⭐ רמות</h3>
+  <h3><Star size={19} color="#fbbf24" fill="#fbbf24" style={{verticalAlign:"-3px"}} /> רמות</h3>
 
   {levelAchievements.map((achievement) => (
     <div
@@ -234,7 +235,7 @@ const levelAchievements = [
       className="achievementItem"
     >
       <div>
-        {achievement.unlocked ? "✅" : "🔒"}{" "}
+        {achievement.unlocked ? <CheckCircle2 size={16} color="#4ade80" style={{verticalAlign:"-3px"}} /> : <Lock size={16} style={{verticalAlign:"-3px"}} />}{" "}
         {achievement.title}
       </div>
 
@@ -246,7 +247,7 @@ const levelAchievements = [
 </div>
 
 <div className="achievementPage">
-  <h3>🎮 קרב החלל</h3>
+  <h3><Gamepad2 size={19} color="#c084fc" style={{verticalAlign:"-3px"}} /> קרב החלל</h3>
 
   {battleAchievements.map((achievement) => (
     <div
@@ -254,7 +255,7 @@ const levelAchievements = [
       className="achievementItem"
     >
       <div>
-        {achievement.unlocked ? "✅" : "🔒"}{" "}
+        {achievement.unlocked ? <CheckCircle2 size={16} color="#4ade80" style={{verticalAlign:"-3px"}} /> : <Lock size={16} style={{verticalAlign:"-3px"}} />}{" "}
         {achievement.title}
       </div>
 

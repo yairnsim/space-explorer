@@ -1,3 +1,4 @@
+import { Rocket } from "lucide-react";
 import { garageArt } from "../assets/garageArt";
 const SHIPS = [
   { id: "explorer",     image: "/ships/01_Explorer.png",     name:  "Explorer",     cost: 0, damage: 1, weapon: "ירי מפוזר", weaponIcon: "🌀" },
@@ -73,13 +74,13 @@ export default function Garage({
     localStorage.setItem("ship", ship.name);
     setSelectedShip(ship.id);
 
-    alert(`🎉 רכשת את ${ship.name}`);
+    alert(`רכשת את ${ship.name}`);
 
   }
 
   return (
     <div className="card">
-      <h3>🚀 מוסך החלליות</h3>
+      <h3><Rocket size={21} color="#fb923c" style={{verticalAlign:"-4px"}} /> מוסך החלליות</h3>
 
       <div className="garageScroller">
 
@@ -97,7 +98,7 @@ export default function Garage({
           <div style={{ fontSize: 12, textAlign: "center", marginBottom: 6 }}>
             {ship.name}
             <br />
-            💥 נזק {ship.damage} · מומלץ לשלב {index + 1}
+            נזק {ship.damage} · מומלץ לשלב {index + 1}
             <br />
             {ship.weaponIcon} {ship.weapon}
           </div>
@@ -112,7 +113,7 @@ export default function Garage({
     onClick={() => buyOrSelect(ship)}
   >
     {activeShip === ship.id
-      ? "✅ פעילה"
+      ? "פעילה"
       : "בחר"}
   </button>
 ) : (
@@ -125,10 +126,10 @@ export default function Garage({
     onClick={() => buyOrSelect(ship)}
   >
     {index !== nextShipIndex
-      ? `🔒 קודם ${SHIPS[nextShipIndex].name}`
+      ? `קודם ${SHIPS[nextShipIndex].name}`
       : coins >= ship.cost
-        ? "🪙 " + ship.cost
-        : "🔒 " + ship.cost}
+        ? ship.cost + " מטבעות"
+        : ship.cost + " מטבעות"}
   </button>
           )}
         </div>

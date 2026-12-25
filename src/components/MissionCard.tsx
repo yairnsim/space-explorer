@@ -1,3 +1,4 @@
+import { CheckCircle2, Coins, Gift, Rocket, Star, Timer, Trophy } from "lucide-react";
 import { sounds } from "../sounds";
 import { useEffect, useState } from "react";
 import Confetti from "react-confetti";
@@ -231,7 +232,7 @@ export default function MissionCard({
       )}
 
       <h2>
-        🚀 משימת היום
+        <Rocket size={24} color="#fb923c" style={{verticalAlign:"-4px"}} /> משימת היום
         {dose.childName.trim()
           ? ` של ${dose.childName.trim()}`
           : ""}
@@ -248,7 +249,7 @@ export default function MissionCard({
       </div>
 
       <div>
-        🏆 שיא אישי:
+        <Trophy size={17} color="#fbbf24" style={{verticalAlign:"-3px"}} /> שיא אישי:
         {" "}
         {formatTime(
            Number(
@@ -298,8 +299,8 @@ export default function MissionCard({
 
       {missionsToday() >= dailyMissionLimit() && !running ? (
         <div className="result">
-          <h3>✅ המשימה היומית הושלמה!</h3>
-          <div>נתראה מחר למשימה הבאה 🚀</div>
+          <h3><CheckCircle2 size={20} color="#4ade80" style={{verticalAlign:"-4px"}} /> המשימה היומית הושלמה!</h3>
+          <div>נתראה מחר למשימה הבאה</div>
         </div>
       ) : (
       <button
@@ -333,7 +334,7 @@ export default function MissionCard({
           setRunning(true);
         }}
       >
-        🚀 התחל משימה
+        <Rocket size={20} style={{verticalAlign:"-4px"}} /> התחל משימה
       </button>
       )}
 
@@ -354,8 +355,8 @@ export default function MissionCard({
     }}
   >
         {running
-         ? "⏸️ עצור"
-         : "▶️ המשך"}
+         ? "עצור"
+         : "המשך"}
        </button>
 )}
 
@@ -363,24 +364,24 @@ export default function MissionCard({
         <div className="result">
           <h3>
             {result.isRecord
-              ? "🏆 שיא אישי חדש!"
-              : "✅ כל הכבוד!"}
+              ? "שיא אישי חדש!"
+              : "כל הכבוד!"}
           </h3>
 
           <div>
-            ⏱ זמן: {result.time}
+            <Timer size={16} style={{verticalAlign:"-3px"}} /> זמן: {result.time}
           </div>
 
           <div>
-            ⭐ +{result.xp} XP
+            <Star size={16} color="#fbbf24" fill="#fbbf24" style={{verticalAlign:"-3px"}} /> +{result.xp} XP
           </div>
 
           <div>
-            🪙 +{result.coins} מטבעות
+            <Coins size={16} color="#fbbf24" style={{verticalAlign:"-3px"}} /> +{result.coins} מטבעות
           </div>
 
           <div>
-            🎁 תיבה מוכנה לפתיחה
+            <Gift size={16} color="#fb7185" style={{verticalAlign:"-3px"}} /> תיבה מוכנה לפתיחה
           </div>
         </div>
       )}

@@ -1,3 +1,4 @@
+import { Download, Gamepad2, Home, Rocket, Settings, Trash2, Trophy, Upload, Users } from "lucide-react";
 import { useEffect, useState } from "react";
 import Achievements from "./components/Achievements";
 import Header from "./components/Header";
@@ -144,9 +145,9 @@ return (
 
       {screen === "settings" && (
         <div className="card">
-          <h2>⚙️ הגדרות</h2>
+          <h2><Settings size={22} style={{verticalAlign:"-4px"}} /> הגדרות</h2>
 
-          <p>גרסה 0.7</p>
+          <p>גרסה 1.0</p>
 
           {parentUnlocked ? (
             <ParentSettings
@@ -171,7 +172,7 @@ return (
                 setParentUnlocked(true);
               }}
             >
-              👨‍👩‍👧 מסך הורים — הגדרת מנה יומית
+              <Users size={20} style={{verticalAlign:"-4px"}} /> מסך הורים — הגדרת מנה יומית
             </button>
           )}
 
@@ -184,7 +185,7 @@ return (
     textAlign: "center",
   }}
 >
-<div>Developed by Yaya 🚀</div>
+<div>Developed by Yaya</div>
 <div>Yaya 2026</div>
 
 </div>
@@ -200,7 +201,7 @@ const saveData = { ...localStorage };
     alert("קוד השמירה הועתק ללוח");
   }}
 >
-  📤 ייצא שמירה
+  <Upload size={18} style={{verticalAlign:"-3px"}} /> ייצא שמירה
 </button>
 
 <button
@@ -241,7 +242,7 @@ const saveData = { ...localStorage };
     }
   }}
 >
-  📥 ייבא שמירה
+  <Download size={18} style={{verticalAlign:"-3px"}} /> ייבא שמירה
 </button>
 
           <button
@@ -265,7 +266,7 @@ if (!isParentPin(pin)) {
               }
             }}
           >
-            🗑️ איפוס כל ההתקדמות
+            <Trash2 size={18} style={{verticalAlign:"-3px"}} /> איפוס כל ההתקדמות
           </button>
         </div>
       )}
@@ -279,7 +280,7 @@ if (!isParentPin(pin)) {
   }
   onClick={() => setScreen("home")}
 >
-  <div>🏠</div>
+  <div><Home size={26} /></div>
   <div>בית</div>
 </button>
 
@@ -291,7 +292,7 @@ if (!isParentPin(pin)) {
   }
   onClick={() => setScreen("garage")}
 >
-  <div>🛸</div>
+  <div><Rocket size={26} /></div>
   <div>מוסך</div>
 </button>
 
@@ -303,7 +304,7 @@ if (!isParentPin(pin)) {
   }
   onClick={() => setScreen("battle")}
 >
-  <div>🎮</div>
+  <div><Gamepad2 size={26} /></div>
   <div>משחק</div>
 </button>
 
@@ -317,7 +318,7 @@ if (!isParentPin(pin)) {
     setScreen("achievements")
   }
 >
-  <div>🏆</div>
+  <div><Trophy size={26} /></div>
   <div>הישגים</div>
 </button>
 
@@ -331,7 +332,7 @@ if (!isParentPin(pin)) {
     setScreen("settings")
   }
 >
-  <div>⚙️</div>
+  <div><Settings size={26} /></div>
   <div>הגדרות</div>
 </button>
       </div>
