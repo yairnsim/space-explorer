@@ -6,6 +6,8 @@ import PlanetMap from "./components/PlanetMap";
 import Garage from "./components/Garage";
 import TreasureBox from "./components/TreasureBox";
 import SpaceBattle from "./components/SpaceBattle";
+import ParentSettings from "./components/ParentSettings";
+import { isParentPin } from "./doseSettings";
 import "./styles/app.css";
 
 export type GameData = {
@@ -31,6 +33,8 @@ export default function App(){
   );
  const [screen, setScreen] = useState("home");
  const [missionSeconds, setMissionSeconds] = useState<number | null>(null);
+ const [parentUnlocked, setParentUnlocked] = useState(false);
+ const [, setDoseVersion] = useState(0);
 
  // Keep the mission timer visible on every screen while a mission is running.
  useEffect(() => {
@@ -142,7 +146,27 @@ return (
         <div className="card">
           <h2>⚙️ הגדרות</h2>
 
-          <p>גרסה 0.6</p>
+          <p>גרסה 0.7</p>
+
+          {parentUnlocked ? (
+            <ParentSettings
+              onSave={() => setDoseVersion((v) => v + 1)}
+            />
+          ) : (
+            <button
+              className="startBtn"
+              onClick={() => {
+                const pin = prompt("הכנס קוד הורים");
+                if (!isParentPin(pin)) {
+                  alert("קוד שגוי");
+                  return;
+                }
+                setParentUnlocked(true);
+              }}
+            >
+              👨‍👩‍👧 מסך הורים — הגדרת מנה יומית
+            </button>
+          )}
 
 <div
   dir="ltr"
@@ -179,7 +203,7 @@ const saveData = { ...localStorage };
       "הכנס קוד מפתח"
     );
 
-    if (pin !== "2026") {
+    if (!isParentPin(pin)) {
       alert("קוד שגוי");
       return;
     }
@@ -220,7 +244,7 @@ const saveData = { ...localStorage };
   "הכנס קוד מפתח"
 );
 
-if (pin !== "2026") {
+if (!isParentPin(pin)) {
   alert("קוד שגוי");
   return;
 }

@@ -2,6 +2,7 @@ import { sounds } from "../sounds";
 import { useEffect, useState } from "react";
 import Confetti from "react-confetti";
 import type { GameData } from "../App";
+import { loadDoseSettings } from "../doseSettings";
 
 function formatTime(totalSeconds: number) {
   const minutes = Math.floor(
@@ -34,14 +35,19 @@ export default function MissionCard({
   gameData: GameData;
   setGameData: any;
 }) {
+  const dose = loadDoseSettings();
   const [checks, setChecks] = useState<boolean[]>(() => {
     try {
       const saved = JSON.parse(
-        localStorage.getItem("missionChecks") || "[false,false,false]"
+        localStorage.getItem("missionChecks") || "[]"
       );
-      return [!!saved[0], !!saved[1], !!saved[2]];
+      const count = loadDoseSettings().count;
+      return Array.from({ length: count }, (_, i) => !!saved[i]);
     } catch {
-      return [false, false, false];
+      return Array.from(
+        { length: loadDoseSettings().count },
+        () => false
+      );
     }
   });
 
@@ -95,7 +101,7 @@ export default function MissionCard({
     checks.filter(Boolean).length;
 
   useEffect(() => {
-    if (completed !== 3 || !running)
+    if (completed !== dose.count || !running)
       return;
 
     setRunning(false);
@@ -207,7 +213,12 @@ export default function MissionCard({
         <Confetti recycle={false} />
       )}
 
-      <h2>🚀 משימת היום</h2>
+      <h2>
+        🚀 משימת היום
+        {dose.childName.trim()
+          ? ` של ${dose.childName.trim()}`
+          : ""}
+      </h2>
 
       <div className="timer">
         {String(
@@ -231,7 +242,7 @@ export default function MissionCard({
         )}
       </div>
 
-      {[0, 1, 2].map((i) => (
+      {checks.map((_, i) => (
         <label
           key={i}
           className="fuel"
@@ -253,7 +264,7 @@ export default function MissionCard({
             }}
           />
 
-          תא דלק {i + 1}
+          {dose.icon} {dose.label} {i + 1}
         </label>
       ))}
 
@@ -262,7 +273,7 @@ export default function MissionCard({
           className="bar"
           style={{
             width: `${
-              (completed / 3) * 100
+              (completed / dose.count) * 100
             }%`,
           }}
         />
@@ -273,11 +284,9 @@ export default function MissionCard({
         onClick={() => {
           setResult(null);
 
-          setChecks([
-            false,
-            false,
-            false,
-          ]);
+          setChecks(
+            Array.from({ length: dose.count }, () => false)
+          );
 
           setSeconds(0);
 
@@ -286,7 +295,7 @@ export default function MissionCard({
           localStorage.setItem("missionRunning", "true");
           localStorage.setItem(
             "missionChecks",
-            JSON.stringify([false, false, false])
+            JSON.stringify(Array.from({ length: dose.count }, () => false))
           );
           localStorage.setItem("treasureReady", "false");
           localStorage.setItem("treasureOpened", "false");
