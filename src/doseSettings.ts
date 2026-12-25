@@ -7,33 +7,38 @@ export type DoseSettings = {
 };
 
 export const ALLERGENS: { icon: string; label: string }[] = [
-  { icon: "🥜", label: "בוטנים" },
-  { icon: "🥛", label: "חלב" },
-  { icon: "🌰", label: "אגוזי לוז" },
-  { icon: "🌰", label: "אגוז מלך" },
-  { icon: "🥜", label: "קשיו" },
-  { icon: "🫒", label: "פיסטוק" },
-  { icon: "🌰", label: "שקדים" },
-  { icon: "🫘", label: "שומשום" },
-  { icon: "🥚", label: "ביצה" },
-  { icon: "🫛", label: "סויה" },
-  { icon: "🌾", label: "חיטה" },
-  { icon: "🐟", label: "דגים" },
+  { icon: "peanuts", label: "בוטנים" },
+  { icon: "milk", label: "חלב" },
+  { icon: "hazelnut", label: "אגוזי לוז" },
+  { icon: "walnut", label: "אגוז מלך" },
+  { icon: "cashew", label: "קשיו" },
+  { icon: "pistachio", label: "פיסטוק" },
+  { icon: "almond", label: "שקדים" },
+  { icon: "sesame", label: "שומשום" },
+  { icon: "egg", label: "ביצה" },
+  { icon: "soy", label: "סויה" },
+  { icon: "wheat", label: "חיטה" },
+  { icon: "fish", label: "דגים" },
 ];
 
 export const MEDICINES: { icon: string; label: string }[] = [
-  { icon: "💊", label: "כדור" },
-  { icon: "💧", label: "טיפות" },
-  { icon: "🥄", label: "כפית" },
-  { icon: "⭐", label: "אחר" },
+  { icon: "pill", label: "כדור" },
+  { icon: "drops", label: "טיפות" },
+  { icon: "spoon", label: "כפית" },
+  { icon: "other", label: "אחר" },
 ];
 
-// Defaults keep the original game exactly as it was: 3 peanuts.
+// icon is an art key into doseArt. Defaults: 3 peanuts, as before.
 export function loadDoseSettings(): DoseSettings {
   const count = Number(localStorage.getItem("doseCount") || 3);
   return {
     count: Math.min(10, Math.max(1, count || 3)),
-    icon: localStorage.getItem("doseIcon") || "🥜",
+    // Older saves stored an emoji; map by label to the new art key.
+    icon: (() => {
+      const label = localStorage.getItem("doseLabel") || "בוטנים";
+      const found = [...ALLERGENS, ...MEDICINES].find((a) => a.label === label);
+      return found ? found.icon : "peanuts";
+    })(),
     label: localStorage.getItem("doseLabel") || "בוטנים",
     childName: localStorage.getItem("childName") || "",
     dailyLimit: Math.min(

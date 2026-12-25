@@ -1,6 +1,7 @@
 import { KeyRound, Target, Users } from "lucide-react";
 import { useState } from "react";
 import ParentProgress from "./ParentProgress";
+import { doseArt } from "../assets/doseArt";
 import {
   ALLERGENS,
   MEDICINES,
@@ -41,7 +42,7 @@ export default function ParentSettings({
           background: active ? "#fbbf2433" : "#ffffff10",
         }}
       >
-        {icon}
+        <img src={doseArt[icon]} alt={label} style={{ width: 44, height: 44, objectFit: "contain" }} />
         <div style={{ fontSize: 11 }}>{label}</div>
       </button>
     );
@@ -75,7 +76,7 @@ export default function ParentSettings({
       />
 
       <div style={{ fontSize: 14, fontWeight: 700 }}>
-        🥜 אלרגנים — מנת חשיפה יומית
+        אלרגנים — מנת חשיפה יומית
       </div>
       <div
         style={{
@@ -89,7 +90,7 @@ export default function ParentSettings({
       </div>
 
       <div style={{ fontSize: 14, fontWeight: 700 }}>
-        💊 או תרופה קבועה
+        או תרופה קבועה
       </div>
       <div
         style={{
@@ -264,7 +265,7 @@ export default function ParentSettings({
                 fontSize: 24,
               }}
             >
-              {settings.icon}
+              <img src={doseArt[settings.icon]} alt={settings.label} style={{ width: 38, height: 38, objectFit: "contain" }} />
             </div>
           ))}
         </div>

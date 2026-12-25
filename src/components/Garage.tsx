@@ -1,16 +1,17 @@
 import { Rocket } from "lucide-react";
+import WeaponIcon from "./WeaponIcon";
 import { garageArt } from "../assets/garageArt";
 const SHIPS = [
-  { id: "explorer",     image: "/ships/01_Explorer.png",     name: "סייר",     cost: 0, damage: 1, weapon: "ירי מפוזר", weaponIcon: "🌀" },
-  { id: "falcon",       image: "/ships/02_Falcon.png",       name: "בז",       cost: 100, damage: 1, weapon: "ירי מהיר", weaponIcon: "⚡" },
-  { id: "titan",        image: "/ships/03_Titan.png",        name: "טיטאן",        cost: 250, damage: 2, weapon: "פצצת טיטאן", weaponIcon: "💣" },
-  { id: "lightning",    image: "/ships/04_Lightning.png",    name: "ברק",     cost: 500, damage: 2, weapon: "שרשרת ברקים", weaponIcon: "🌩️" },
-  { id: "orbiter",      image: "/ships/05_Orbiter.png",      name: "מקיף",      cost: 1000, damage: 2, weapon: "מגן מסלולי", weaponIcon: "🛡️" },
-  { id: "lunar-x",      image: "/ships/06_Lunar_X.png",      name: "לונאר",      cost: 1500, damage: 2, weapon: "טילי ירח", weaponIcon: "🌙" },
-  { id: "mars-runner",  image: "/ships/07_Mars_Runner.png",  name: "רץ מאדים",  cost: 1500, damage: 3, weapon: "גל אש", weaponIcon: "🔥" },
-  { id: "nova",         image: "/ships/08_Nova.png",         name: "נובה",         cost: 3000, damage: 3, weapon: "פיצוץ נובה", weaponIcon: "💜" },
-  { id: "galaxy-rider", image: "/ships/09_Galaxy_Rider.png", name: "רוכב הגלקסיה", cost: 6000, damage: 3, weapon: "האטת זמן", weaponIcon: "⏳" },
-  { id: "cosmic-king",  image: "/ships/10_Cosmic_King.png",  name: "מלך החלל",  cost: 12000, damage: 4, weapon: "סופרנובה", weaponIcon: "👑" },
+  { id: "explorer",     image: "/ships/01_Explorer.png",     name: "סייר",     cost: 0, damage: 1, weapon: "ירי מפוזר" },
+  { id: "falcon",       image: "/ships/02_Falcon.png",       name: "בז",       cost: 100, damage: 1, weapon: "ירי מהיר" },
+  { id: "titan",        image: "/ships/03_Titan.png",        name: "טיטאן",        cost: 250, damage: 2, weapon: "פצצת טיטאן" },
+  { id: "lightning",    image: "/ships/04_Lightning.png",    name: "ברק",     cost: 500, damage: 2, weapon: "שרשרת ברקים" },
+  { id: "orbiter",      image: "/ships/05_Orbiter.png",      name: "מקיף",      cost: 1000, damage: 2, weapon: "מגן מסלולי" },
+  { id: "lunar-x",      image: "/ships/06_Lunar_X.png",      name: "לונאר",      cost: 1500, damage: 2, weapon: "טילי ירח" },
+  { id: "mars-runner",  image: "/ships/07_Mars_Runner.png",  name: "רץ מאדים",  cost: 1500, damage: 3, weapon: "גל אש" },
+  { id: "nova",         image: "/ships/08_Nova.png",         name: "נובה",         cost: 3000, damage: 3, weapon: "פיצוץ נובה" },
+  { id: "galaxy-rider", image: "/ships/09_Galaxy_Rider.png", name: "רוכב הגלקסיה", cost: 6000, damage: 3, weapon: "האטת זמן" },
+  { id: "cosmic-king",  image: "/ships/10_Cosmic_King.png",  name: "מלך החלל",  cost: 12000, damage: 4, weapon: "סופרנובה" },
 ];
 
 export default function Garage({
@@ -100,7 +101,7 @@ export default function Garage({
             <br />
             נזק {ship.damage} · מומלץ לשלב {index + 1}
             <br />
-            {ship.weaponIcon} {ship.weapon}
+            <WeaponIcon shipId={ship.id} /> {ship.weapon}
           </div>
 
 {ownedShips.includes(ship.id) ? (

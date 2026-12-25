@@ -1,4 +1,5 @@
 import { ChartLine, Flame } from "lucide-react";
+import { doseArt } from "../assets/doseArt";
 import { loadHistory, todayKey } from "../missionHistory";
 
 function fmt(totalSeconds: number) {
@@ -95,7 +96,7 @@ export default function ParentProgress() {
       <div style={{ marginTop: 12, fontSize: 13, lineHeight: 1.9 }}>
         {recent.map((r, i) => (
           <div key={i}>
-            {r.date} · {r.time} · {fmt(r.seconds)} · {r.doseIcon}{" "}
+            {r.date} · {r.time} · {fmt(r.seconds)} · {doseArt[r.doseIcon] ? <img src={doseArt[r.doseIcon]} alt={r.doseLabel} style={{ width: 20, height: 20, objectFit: "contain", verticalAlign: "-5px" }} /> : null}{" "}
             {r.doseLabel} ×{r.doseCount}
           </div>
         ))}

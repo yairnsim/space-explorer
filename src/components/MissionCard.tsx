@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Confetti from "react-confetti";
 import type { GameData } from "../App";
 import { loadDoseSettings } from "../doseSettings";
+import { doseArt } from "../assets/doseArt";
 import {
   dailyMissionLimit,
   missionsToday,
@@ -282,7 +283,7 @@ export default function MissionCard({
             }}
           />
 
-          {dose.icon} {dose.label} {i + 1}
+          <img src={doseArt[dose.icon]} alt={dose.label} style={{ width: 34, height: 34, objectFit: "contain", verticalAlign: "-10px" }} /> {dose.label} {i + 1}
         </label>
       ))}
 

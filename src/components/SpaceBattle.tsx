@@ -3,6 +3,7 @@ import type { GameData } from "../App";
 import { spriteArt } from "../assets/spriteArt";
 import { enemyArt } from "../assets/enemyArt";
 import { Crown, Gamepad2, Heart, Lock, Rocket, Trophy, Volume2, VolumeX } from "lucide-react";
+import WeaponIcon from "./WeaponIcon";
 
 const enemyImages: Record<string, HTMLImageElement> = {};
 function enemyImage(key: string) {
@@ -72,16 +73,16 @@ const WIDTH = 360;
 const HEIGHT = 480;
 
 const SHIPS = [
-  { id: "explorer", name: "סייר", image: "01_Explorer.png", damage: 1, color: "#38bdf8", weapon: "ירי מפוזר", weaponIcon: "🌀" },
-  { id: "falcon", name: "בז", image: "02_Falcon.png", damage: 1, color: "#60a5fa", weapon: "ירי מהיר", weaponIcon: "⚡" },
-  { id: "titan", name: "טיטאן", image: "03_Titan.png", damage: 2, color: "#facc15", weapon: "פצצת טיטאן", weaponIcon: "💣" },
-  { id: "lightning", name: "ברק", image: "04_Lightning.png", damage: 2, color: "#fb7185", weapon: "שרשרת ברקים", weaponIcon: "🌩️" },
-  { id: "orbiter", name: "מקיף", image: "05_Orbiter.png", damage: 2, color: "#22d3ee", weapon: "מגן מסלולי", weaponIcon: "🛡️" },
-  { id: "lunar-x", name: "לונאר", image: "06_Lunar_X.png", damage: 2, color: "#4ade80", weapon: "טילי ירח", weaponIcon: "🌙" },
-  { id: "mars-runner", name: "רץ מאדים", image: "07_Mars_Runner.png", damage: 3, color: "#fb923c", weapon: "גל אש", weaponIcon: "🔥" },
-  { id: "nova", name: "נובה", image: "08_Nova.png", damage: 3, color: "#c084fc", weapon: "פיצוץ נובה", weaponIcon: "💜" },
-  { id: "galaxy-rider", name: "רוכב הגלקסיה", image: "09_Galaxy_Rider.png", damage: 3, color: "#a5f3fc", weapon: "האטת זמן", weaponIcon: "⏳" },
-  { id: "cosmic-king", name: "מלך החלל", image: "10_Cosmic_King.png", damage: 4, color: "#fbbf24", weapon: "סופרנובה", weaponIcon: "👑" },
+  { id: "explorer", name: "סייר", image: "01_Explorer.png", damage: 1, color: "#38bdf8", weapon: "ירי מפוזר" },
+  { id: "falcon", name: "בז", image: "02_Falcon.png", damage: 1, color: "#60a5fa", weapon: "ירי מהיר" },
+  { id: "titan", name: "טיטאן", image: "03_Titan.png", damage: 2, color: "#facc15", weapon: "פצצת טיטאן" },
+  { id: "lightning", name: "ברק", image: "04_Lightning.png", damage: 2, color: "#fb7185", weapon: "שרשרת ברקים" },
+  { id: "orbiter", name: "מקיף", image: "05_Orbiter.png", damage: 2, color: "#22d3ee", weapon: "מגן מסלולי" },
+  { id: "lunar-x", name: "לונאר", image: "06_Lunar_X.png", damage: 2, color: "#4ade80", weapon: "טילי ירח" },
+  { id: "mars-runner", name: "רץ מאדים", image: "07_Mars_Runner.png", damage: 3, color: "#fb923c", weapon: "גל אש" },
+  { id: "nova", name: "נובה", image: "08_Nova.png", damage: 3, color: "#c084fc", weapon: "פיצוץ נובה" },
+  { id: "galaxy-rider", name: "רוכב הגלקסיה", image: "09_Galaxy_Rider.png", damage: 3, color: "#a5f3fc", weapon: "האטת זמן" },
+  { id: "cosmic-king", name: "מלך החלל", image: "10_Cosmic_King.png", damage: 4, color: "#fbbf24", weapon: "סופרנובה" },
 ];
 
 export default function SpaceBattle({
@@ -294,7 +295,7 @@ export default function SpaceBattle({
             g.shake = 0.6;
           }
           sounds.special();
-          setAwardMessage(`${ship.weaponIcon} ${ship.weapon}!`);
+          setAwardMessage(`${ship.weapon}!`);
         }
         if (g.between > 0) {
           g.between -= dt;
@@ -682,7 +683,7 @@ export default function SpaceBattle({
               opacity: charge >= 100 ? 1 : 0.4,
             }}
           >
-            {ship.weaponIcon}
+            <WeaponIcon shipId={ship.id} size={30} color={ship.color} />
           </button>
           <button type="button" style={shootStyle} {...bind("shoot")} aria-label="ירי">✦</button>
         </div>

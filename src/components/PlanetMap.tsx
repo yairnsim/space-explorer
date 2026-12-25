@@ -14,16 +14,14 @@ type Planet = {
 
 const planets: Planet[] = [
   { name: "כדור הארץ", art: "earth", unlockAt: 0, xpBonus: 0, coinBonus: 0 },
-  { name: "מאדים", art: "mars", unlockAt: 7, xpBonus: 100, coinBonus: 200 },
-  { name: "צדק", art: "jupiter", unlockAt: 14, xpBonus: 100, coinBonus: 200 },
-  { name: "שבתאי", art: "saturn", unlockAt: 21, xpBonus: 150, coinBonus: 300 },
-  { name: "גלקסיית X", art: "galaxy-x", unlockAt: 28, xpBonus: 200, coinBonus: 400 },
-  { name: "גלקסיית הקריסטל", art: "galaxy-prime", unlockAt: 35, xpBonus: 300, coinBonus: 500 },
-  { name: "בסיס הירח", art: "moon", unlockAt: 50, xpBonus: 400, coinBonus: 600 },
-  { name: "שביט הקרח", art: "comet", unlockAt: 75, xpBonus: 500, coinBonus: 700 },
-  { name: "תחנת החלל", art: "station", unlockAt: 100, xpBonus: 700, coinBonus: 900 },
-  { name: "שער נפטון", art: "neptune", unlockAt: 150, xpBonus: 1000, coinBonus: 1200 },
-  { name: "אנדרומדה", art: "andromeda", unlockAt: 200, xpBonus: 1500, coinBonus: 1500 },
+  { name: "הירח", art: "moon", unlockAt: 7, xpBonus: 100, coinBonus: 200 },
+  { name: "מאדים", art: "mars", unlockAt: 14, xpBonus: 100, coinBonus: 200 },
+  { name: "צדק", art: "jupiter", unlockAt: 21, xpBonus: 150, coinBonus: 300 },
+  { name: "שבתאי", art: "saturn", unlockAt: 35, xpBonus: 200, coinBonus: 400 },
+  { name: "אורנוס", art: "uranus", unlockAt: 50, xpBonus: 300, coinBonus: 500 },
+  { name: "נפטון", art: "neptune", unlockAt: 75, xpBonus: 400, coinBonus: 600 },
+  { name: "שביט הקרח", art: "comet", unlockAt: 100, xpBonus: 700, coinBonus: 900 },
+  { name: "אנדרומדה", art: "andromeda", unlockAt: 150, xpBonus: 1000, coinBonus: 1200 },
   { name: "ממלכת החלל", art: "kingdom", unlockAt: 300, xpBonus: 2500, coinBonus: 2500 },
 ];
 
