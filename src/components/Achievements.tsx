@@ -108,32 +108,32 @@ const level =
 
 const levelAchievements = [
   {
-    title: "Level 2",
+    title: "רמה 2",
     unlocked: level >= 2,
     progress: `${Math.min(level, 2)} / 2`,
   },
   {
-    title: "Level 5",
+    title: "רמה 5",
     unlocked: level >= 5,
     progress: `${Math.min(level, 5)} / 5`,
   },
   {
-    title: "Level 7",
+    title: "רמה 7",
     unlocked: level >= 7,
     progress: `${Math.min(level, 7)} / 7`,
   },
   {
-    title: "Level 10",
+    title: "רמה 10",
     unlocked: level >= 10,
     progress: `${Math.min(level, 10)} / 10`,
   },
   {
-    title: "Level 11",
+    title: "רמה 11",
     unlocked: level >= 11,
     progress: `${Math.min(level, 11)} / 11`,
   },
   {
-    title: "Level 12",
+    title: "רמה 12",
     unlocked: level >= 12,
     progress: `${Math.min(level, 12)} / 12`,
   },

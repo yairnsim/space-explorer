@@ -72,16 +72,16 @@ const WIDTH = 360;
 const HEIGHT = 480;
 
 const SHIPS = [
-  { id: "explorer", name: "Explorer", image: "01_Explorer.png", damage: 1, color: "#38bdf8", weapon: "ירי מפוזר", weaponIcon: "🌀" },
-  { id: "falcon", name: "Falcon", image: "02_Falcon.png", damage: 1, color: "#60a5fa", weapon: "ירי מהיר", weaponIcon: "⚡" },
-  { id: "titan", name: "Titan", image: "03_Titan.png", damage: 2, color: "#facc15", weapon: "פצצת טיטאן", weaponIcon: "💣" },
-  { id: "lightning", name: "Lightning", image: "04_Lightning.png", damage: 2, color: "#fb7185", weapon: "שרשרת ברקים", weaponIcon: "🌩️" },
-  { id: "orbiter", name: "Orbiter", image: "05_Orbiter.png", damage: 2, color: "#22d3ee", weapon: "מגן מסלולי", weaponIcon: "🛡️" },
-  { id: "lunar-x", name: "Lunar X", image: "06_Lunar_X.png", damage: 2, color: "#4ade80", weapon: "טילי ירח", weaponIcon: "🌙" },
-  { id: "mars-runner", name: "Mars Runner", image: "07_Mars_Runner.png", damage: 3, color: "#fb923c", weapon: "גל אש", weaponIcon: "🔥" },
-  { id: "nova", name: "Nova", image: "08_Nova.png", damage: 3, color: "#c084fc", weapon: "פיצוץ נובה", weaponIcon: "💜" },
-  { id: "galaxy-rider", name: "Galaxy Rider", image: "09_Galaxy_Rider.png", damage: 3, color: "#a5f3fc", weapon: "האטת זמן", weaponIcon: "⏳" },
-  { id: "cosmic-king", name: "Cosmic King", image: "10_Cosmic_King.png", damage: 4, color: "#fbbf24", weapon: "סופרנובה", weaponIcon: "👑" },
+  { id: "explorer", name: "סייר", image: "01_Explorer.png", damage: 1, color: "#38bdf8", weapon: "ירי מפוזר", weaponIcon: "🌀" },
+  { id: "falcon", name: "בז", image: "02_Falcon.png", damage: 1, color: "#60a5fa", weapon: "ירי מהיר", weaponIcon: "⚡" },
+  { id: "titan", name: "טיטאן", image: "03_Titan.png", damage: 2, color: "#facc15", weapon: "פצצת טיטאן", weaponIcon: "💣" },
+  { id: "lightning", name: "ברק", image: "04_Lightning.png", damage: 2, color: "#fb7185", weapon: "שרשרת ברקים", weaponIcon: "🌩️" },
+  { id: "orbiter", name: "מקיף", image: "05_Orbiter.png", damage: 2, color: "#22d3ee", weapon: "מגן מסלולי", weaponIcon: "🛡️" },
+  { id: "lunar-x", name: "לונאר", image: "06_Lunar_X.png", damage: 2, color: "#4ade80", weapon: "טילי ירח", weaponIcon: "🌙" },
+  { id: "mars-runner", name: "רץ מאדים", image: "07_Mars_Runner.png", damage: 3, color: "#fb923c", weapon: "גל אש", weaponIcon: "🔥" },
+  { id: "nova", name: "נובה", image: "08_Nova.png", damage: 3, color: "#c084fc", weapon: "פיצוץ נובה", weaponIcon: "💜" },
+  { id: "galaxy-rider", name: "רוכב הגלקסיה", image: "09_Galaxy_Rider.png", damage: 3, color: "#a5f3fc", weapon: "האטת זמן", weaponIcon: "⏳" },
+  { id: "cosmic-king", name: "מלך החלל", image: "10_Cosmic_King.png", damage: 4, color: "#fbbf24", weapon: "סופרנובה", weaponIcon: "👑" },
 ];
 
 export default function SpaceBattle({
@@ -231,7 +231,7 @@ export default function SpaceBattle({
       } else if (!g.active || g.paused) {
         ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0, 170, WIDTH, 92);
         ctx.fillStyle = "white"; ctx.font = "bold 25px sans-serif";
-        ctx.fillText(g.lives <= 0 ? "GAME OVER" : g.paused ? "PAUSED" : "SPACE BATTLE", WIDTH / 2, 223);
+        ctx.fillText(g.lives <= 0 ? "המשחק נגמר" : g.paused ? "בהפסקה" : "קרב החלל", WIDTH / 2, 223);
       }
     };
 
@@ -612,7 +612,7 @@ export default function SpaceBattle({
 
   return (
     <section className="card" dir="rtl">
-      <h2><Gamepad2 size={22} color="#c084fc" style={{verticalAlign:"-4px"}} /> Space Battle</h2>
+      <h2><Gamepad2 size={22} color="#c084fc" style={{verticalAlign:"-4px"}} /> קרב החלל</h2>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 10, fontWeight: 700 }}>
         <span><Trophy size={17} color="#fbbf24" style={{verticalAlign:"-3px"}} /> {score} · שיא {Math.max(bestScore, score)}</span><span>שלב {stage} · גל {wave}/10</span><span>{Array.from({length: Math.max(0, lives)}).map((_, i) => <Heart key={i} size={17} color="#f87171" fill="#f87171" style={{verticalAlign:"-3px"}} />)}</span>
         <button

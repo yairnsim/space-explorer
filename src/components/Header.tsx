@@ -91,7 +91,7 @@ export default function Header({
           {String(missionSeconds % 60).padStart(2, "0")}
         </div>
       )}
-      <div><Star size={17} color="#fbbf24" fill="#fbbf24" style={{verticalAlign:"-3px"}} /> Level {level}</div>
+      <div><Star size={17} color="#fbbf24" fill="#fbbf24" style={{verticalAlign:"-3px"}} /> רמה {level}</div>
       <div><Coins size={17} color="#fbbf24" style={{verticalAlign:"-3px"}} /> {coins}</div>
       <div className="xp">XP {xp}</div>
 
