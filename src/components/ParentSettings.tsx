@@ -1,4 +1,5 @@
 import { useState } from "react";
+import ParentProgress from "./ParentProgress";
 import {
   ALLERGENS,
   MEDICINES,
@@ -170,6 +171,60 @@ export default function ParentSettings({
         </button>
       </div>
 
+      <div style={{ fontSize: 14, fontWeight: 700 }}>
+        כמה פעמים ביום אפשר לעשות את המשימה?
+      </div>
+      <div
+        style={{
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
+          gap: 18,
+          margin: "8px 0 16px",
+        }}
+      >
+        <button
+          type="button"
+          onClick={() => {
+            setSettings({
+              ...settings,
+              dailyLimit: Math.max(1, settings.dailyLimit - 1),
+            });
+            setSaved(false);
+          }}
+          style={{
+            width: 44, height: 44, borderRadius: "50%", border: "none",
+            fontSize: 24, fontWeight: 800, background: "#ffffff22",
+            color: "#fff", cursor: "pointer",
+          }}
+        >
+          −
+        </button>
+        <div style={{ fontSize: 34, fontWeight: 800, minWidth: 44, textAlign: "center" }}>
+          {settings.dailyLimit}
+        </div>
+        <button
+          type="button"
+          onClick={() => {
+            setSettings({
+              ...settings,
+              dailyLimit: Math.min(5, settings.dailyLimit + 1),
+            });
+            setSaved(false);
+          }}
+          style={{
+            width: 44, height: 44, borderRadius: "50%", border: "none",
+            fontSize: 24, fontWeight: 800, background: "#ffffff22",
+            color: "#fff", cursor: "pointer",
+          }}
+        >
+          +
+        </button>
+      </div>
+      <div style={{ fontSize: 12, opacity: 0.85, textAlign: "center", marginTop: -8, marginBottom: 14 }}>
+        אחרי {settings.dailyLimit === 1 ? "פעם אחת" : `${settings.dailyLimit} פעמים`} המשימה תיחסם עד מחר
+      </div>
+
       <div
         style={{
           background: "#ffffff14",
@@ -235,6 +290,8 @@ export default function ParentSettings({
           ✅ נשמר! {settings.count} × {settings.label} ביום
         </div>
       )}
+
+      <ParentProgress />
 
       <div style={{ marginTop: 18 }}>
         <div style={{ fontSize: 14, fontWeight: 700 }}>

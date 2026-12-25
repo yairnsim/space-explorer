@@ -3,6 +3,7 @@ export type DoseSettings = {
   icon: string;
   label: string;
   childName: string;
+  dailyLimit: number;
 };
 
 export const ALLERGENS: { icon: string; label: string }[] = [
@@ -35,6 +36,10 @@ export function loadDoseSettings(): DoseSettings {
     icon: localStorage.getItem("doseIcon") || "🥜",
     label: localStorage.getItem("doseLabel") || "בוטנים",
     childName: localStorage.getItem("childName") || "",
+    dailyLimit: Math.min(
+      5,
+      Math.max(1, Number(localStorage.getItem("dailyMissionLimit") || 1) || 1)
+    ),
   };
 }
 
@@ -43,6 +48,7 @@ export function saveDoseSettings(settings: DoseSettings) {
   localStorage.setItem("doseIcon", settings.icon);
   localStorage.setItem("doseLabel", settings.label);
   localStorage.setItem("childName", settings.childName);
+  localStorage.setItem("dailyMissionLimit", String(settings.dailyLimit));
 }
 
 // Parent PIN: personal code set by the parent, stored only on the device.

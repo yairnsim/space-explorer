@@ -3,6 +3,12 @@ import { useEffect, useState } from "react";
 import Confetti from "react-confetti";
 import type { GameData } from "../App";
 import { loadDoseSettings } from "../doseSettings";
+import {
+  dailyMissionLimit,
+  missionsToday,
+  recordMission,
+  todayKey,
+} from "../missionHistory";
 
 function formatTime(totalSeconds: number) {
   const minutes = Math.floor(
@@ -153,8 +159,19 @@ export default function MissionCard({
     const missions =
       gameData.missions + 1;
 
+    // Real day-based streak: grows once per day, continues from
+    // yesterday, and keeps the existing streak as its starting point.
+    const today = todayKey();
+    const yesterday = todayKey(new Date(Date.now() - 86400000));
+    const lastMissionDate = localStorage.getItem("lastMissionDate");
     const streak =
-      gameData.streak + 1;
+      lastMissionDate === today
+        ? gameData.streak
+        : lastMissionDate === yesterday || !lastMissionDate
+          ? gameData.streak + 1
+          : 1;
+    localStorage.setItem("lastMissionDate", today);
+    recordMission(seconds, dose.count, dose.label, dose.icon);
 
     localStorage.setItem(
       "xp",
@@ -279,6 +296,12 @@ export default function MissionCard({
         />
       </div>
 
+      {missionsToday() >= dailyMissionLimit() && !running ? (
+        <div className="result">
+          <h3>✅ המשימה היומית הושלמה!</h3>
+          <div>נתראה מחר למשימה הבאה 🚀</div>
+        </div>
+      ) : (
       <button
         className="startBtn"
         onClick={() => {
@@ -312,6 +335,7 @@ export default function MissionCard({
       >
         🚀 התחל משימה
       </button>
+      )}
 
         {seconds > 0 && !result && (
         <button
