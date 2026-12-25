@@ -156,6 +156,13 @@ return (
             <button
               className="startBtn"
               onClick={() => {
+                // First entry, before a personal code exists: open
+                // directly so the parent can set one. The developer
+                // code stays hidden and is never asked for.
+                if (!localStorage.getItem("parentPin")) {
+                  setParentUnlocked(true);
+                  return;
+                }
                 const pin = prompt("הכנס קוד הורים");
                 if (!isParentPin(pin)) {
                   alert("קוד שגוי");
