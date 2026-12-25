@@ -21,6 +21,7 @@ type EnemyShot = { x: number; y: number; vx: number };
 type Boss = { x: number; y: number; hp: number; maxHp: number; dir: number; shoot: number };
 type Shot = { x: number; y: number; vx?: number };
 type Missile = { x: number; y: number; vx: number; vy: number; dead?: boolean };
+type Effect = { kind: "ring" | "flash" | "bolt" | "wave" | "bomb" | "nova" | "fireball"; x: number; y: number; x2?: number; y2?: number; t: number; max: number; color: string };
 type Bonus = { x: number; y: number; kind: "heart" | "triple" | "shield" | "coins" };
 type Particle = { x: number; y: number; vx: number; vy: number; life: number; color: string; size: number };
 type Game = {
@@ -30,7 +31,7 @@ type Game = {
   shake: number; hurtFlash: number; invulnerable: number;
   charge: number; specialQueued: boolean; missiles: Missile[];
   spreadUntil: number; rapidUntil: number; shieldUntil: number; slowUntil: number;
-  bonuses: Bonus[]; tripleUntil: number;
+  bonuses: Bonus[]; tripleUntil: number; effects: Effect[];
 };
 
 function explode(g: Game, x: number, y: number, color: string, count = 16) {
@@ -95,7 +96,7 @@ export default function SpaceBattle({
   setGameData?: (data: GameData) => void;
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const gameRef = useRef<Game>({ x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: 1, wave: 1, spawned: 0, between: 0, boss: null, time: 0, spawn: 0, fire: 0, last: 0, active: false, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0, charge: 0, specialQueued: false, missiles: [], spreadUntil: 0, rapidUntil: 0, shieldUntil: 0, slowUntil: 0, bonuses: [], tripleUntil: 0 });
+  const gameRef = useRef<Game>({ x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: 1, wave: 1, spawned: 0, between: 0, boss: null, time: 0, spawn: 0, fire: 0, last: 0, active: false, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0, charge: 0, specialQueued: false, missiles: [], spreadUntil: 0, rapidUntil: 0, shieldUntil: 0, slowUntil: 0, bonuses: [], tripleUntil: 0, effects: [] });
   const inputRef = useRef({ left: false, right: false, shoot: false });
   const [status, setStatus] = useState<"ready" | "playing" | "paused" | "over">("ready");
   const [score, setScore] = useState(0);
@@ -193,10 +194,13 @@ export default function SpaceBattle({
         ctx.fillStyle = ship.color;
       }
       for (const missile of g.missiles) {
-        ctx.fillStyle = ship.color;
-        ctx.beginPath(); ctx.arc(missile.x, missile.y, 7, 0, Math.PI * 2); ctx.fill();
-        ctx.fillStyle = "#ffffff";
-        ctx.beginPath(); ctx.arc(missile.x, missile.y, 3, 0, Math.PI * 2); ctx.fill();
+        // Crescent moon missile with a glowing trail.
+        ctx.shadowColor = "#fde68a"; ctx.shadowBlur = 16;
+        ctx.fillStyle = "#fde68a";
+        ctx.beginPath(); ctx.arc(missile.x, missile.y, 11, 0, Math.PI * 2); ctx.fill();
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "#08152f";
+        ctx.beginPath(); ctx.arc(missile.x + 6, missile.y - 3, 9, 0, Math.PI * 2); ctx.fill();
       }
       for (const bonus of g.bonuses) {
         const img = enemyImage(
@@ -217,6 +221,106 @@ export default function SpaceBattle({
         ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
       }
       ctx.globalAlpha = 1;
+      for (const e of g.effects) {
+        const k = 1 - e.t / e.max;
+        if (e.kind === "ring") {
+          ctx.globalAlpha = k; ctx.strokeStyle = e.color; ctx.lineWidth = 6 * k + 1;
+          ctx.shadowColor = e.color; ctx.shadowBlur = 18;
+          ctx.beginPath(); ctx.arc(e.x, e.y, 20 + (1 - k) * 330, 0, Math.PI * 2); ctx.stroke();
+        } else if (e.kind === "flash") {
+          ctx.globalAlpha = k * 0.55; ctx.fillStyle = e.color;
+          ctx.beginPath(); ctx.arc(e.x, e.y, 60 + (1 - k) * 260, 0, Math.PI * 2); ctx.fill();
+        } else if (e.kind === "bolt") {
+          ctx.globalAlpha = k; ctx.strokeStyle = e.color; ctx.lineWidth = 3;
+          ctx.shadowColor = e.color; ctx.shadowBlur = 14;
+          ctx.beginPath(); ctx.moveTo(e.x, e.y);
+          const steps = 6;
+          for (let i = 1; i < steps; i++) {
+            const f = i / steps;
+            ctx.lineTo(e.x + ((e.x2 ?? e.x) - e.x) * f + (Math.random() - 0.5) * 26,
+                       e.y + ((e.y2 ?? e.y) - e.y) * f);
+          }
+          ctx.lineTo(e.x2 ?? e.x, e.y2 ?? e.y); ctx.stroke();
+        } else if (e.kind === "bomb") {
+          // A bomb arcs up from the ship and bursts in the middle.
+          const f = 1 - k;
+          if (f < 0.55) {
+            const bx = e.x + ((e.x2 ?? e.x) - e.x) * (f / 0.55);
+            const by = e.y + ((e.y2 ?? e.y) - e.y) * (f / 0.55) - Math.sin((f / 0.55) * Math.PI) * 40;
+            ctx.fillStyle = "#1f2937"; ctx.strokeStyle = "#facc15"; ctx.lineWidth = 2;
+            ctx.beginPath(); ctx.arc(bx, by, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+            ctx.strokeStyle = "#f97316";
+            ctx.beginPath(); ctx.moveTo(bx, by - 13); ctx.quadraticCurveTo(bx + 8, by - 24, bx + 14, by - 20); ctx.stroke();
+            ctx.fillStyle = "#fde68a";
+            ctx.beginPath(); ctx.arc(bx + 15, by - 20, 3 + Math.random() * 2, 0, Math.PI * 2); ctx.fill();
+          } else {
+            const bf = (f - 0.55) / 0.45;
+            ctx.globalAlpha = 1 - bf;
+            ctx.fillStyle = "#f97316";
+            ctx.beginPath(); ctx.arc(e.x2 ?? e.x, e.y2 ?? e.y, 30 + bf * 190, 0, Math.PI * 2); ctx.fill();
+            ctx.fillStyle = "#fde68a";
+            ctx.beginPath(); ctx.arc(e.x2 ?? e.x, e.y2 ?? e.y, 18 + bf * 120, 0, Math.PI * 2); ctx.fill();
+            ctx.strokeStyle = "#facc15"; ctx.lineWidth = 5;
+            ctx.beginPath(); ctx.arc(e.x2 ?? e.x, e.y2 ?? e.y, 40 + bf * 260, 0, Math.PI * 2); ctx.stroke();
+          }
+        } else if (e.kind === "nova") {
+          // Supernova: a star bursts with rays and rings.
+          const f = 1 - k;
+          ctx.globalAlpha = 1 - f * 0.7;
+          ctx.save();
+          ctx.translate(e.x, e.y);
+          ctx.rotate(f * 0.8);
+          ctx.shadowColor = e.color; ctx.shadowBlur = 30;
+          ctx.fillStyle = e.color;
+          for (let i = 0; i < 12; i++) {
+            ctx.rotate(Math.PI / 6);
+            const len = (i % 2 === 0 ? 190 : 120) * Math.min(1, f * 2.2);
+            ctx.beginPath();
+            ctx.moveTo(0, -7); ctx.lineTo(len, 0); ctx.lineTo(0, 7);
+            ctx.closePath(); ctx.fill();
+          }
+          ctx.restore();
+          ctx.shadowBlur = 0;
+          ctx.globalAlpha = 1 - f;
+          ctx.fillStyle = "#ffffff";
+          ctx.beginPath(); ctx.arc(e.x, e.y, 26 + f * 60, 0, Math.PI * 2); ctx.fill();
+          ctx.strokeStyle = e.color; ctx.lineWidth = 6;
+          ctx.beginPath(); ctx.arc(e.x, e.y, 30 + f * 300, 0, Math.PI * 2); ctx.stroke();
+          ctx.lineWidth = 3;
+          ctx.beginPath(); ctx.arc(e.x, e.y, 10 + f * 210, 0, Math.PI * 2); ctx.stroke();
+        } else if (e.kind === "fireball") {
+          const f = 1 - k;
+          const bx = e.x + ((e.x2 ?? e.x) - e.x) * f;
+          const by = e.y + ((e.y2 ?? e.y) - e.y) * f;
+          ctx.shadowColor = "#f97316"; ctx.shadowBlur = 20;
+          ctx.fillStyle = "#f97316";
+          ctx.beginPath(); ctx.arc(bx, by, 12, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = "#fde68a";
+          ctx.beginPath(); ctx.arc(bx, by, 6, 0, Math.PI * 2); ctx.fill();
+          ctx.shadowBlur = 0;
+        } else if (e.kind === "wave") {
+          const wy = e.y - (1 - k) * HEIGHT;
+          ctx.globalAlpha = k;
+          // Flame tongues rising across the whole width.
+          for (let fx2 = 0; fx2 < WIDTH; fx2 += 26) {
+            const flicker = Math.sin(g.time * 22 + fx2 * 0.7) * 14 + Math.random() * 10;
+            const fh = 74 + flicker;
+            const grad = ctx.createLinearGradient(0, wy + 60, 0, wy + 60 - fh);
+            grad.addColorStop(0, "rgba(220,38,38,0.9)");
+            grad.addColorStop(0.55, "rgba(249,115,22,0.95)");
+            grad.addColorStop(1, "rgba(253,224,71,0.95)");
+            ctx.fillStyle = grad;
+            ctx.beginPath();
+            ctx.moveTo(fx2, wy + 60);
+            ctx.quadraticCurveTo(fx2 + 4, wy + 60 - fh * 0.6, fx2 + 13, wy + 60 - fh);
+            ctx.quadraticCurveTo(fx2 + 22, wy + 60 - fh * 0.6, fx2 + 26, wy + 60);
+            ctx.closePath(); ctx.fill();
+          }
+          ctx.fillStyle = "rgba(249,115,22,0.55)";
+          ctx.fillRect(0, wy + 58, WIDTH, 34);
+        }
+      }
+      ctx.globalAlpha = 1; ctx.shadowBlur = 0;
       ctx.restore();
       if (g.hurtFlash > 0) {
         ctx.fillStyle = `rgba(239,68,68,${Math.min(0.35, g.hurtFlash)})`;
@@ -268,27 +372,40 @@ export default function SpaceBattle({
               g.shots.push({ x: g.boss.x, y: g.boss.y });
             }
           };
-          if (shipIndex === 0) g.spreadUntil = g.time + 6;
-          else if (shipIndex === 1) g.rapidUntil = g.time + 6;
-          else if (shipIndex === 2) { killEnemies(g.enemies); damageBoss(40); g.shake = 0.4; }
+          const ring = (color: string) => g.effects.push({ kind: "ring", x: g.x, y: HEIGHT - 60, t: 0.7, max: 0.7, color });
+          const flash = (color: string) => g.effects.push({ kind: "flash", x: WIDTH / 2, y: HEIGHT / 2 - 60, t: 0.5, max: 0.5, color });
+          if (shipIndex === 0) { g.spreadUntil = g.time + 6; ring(ship.color); }
+          else if (shipIndex === 1) { g.rapidUntil = g.time + 6; ring(ship.color); }
+          else if (shipIndex === 2) { g.effects.push({ kind: "bomb", x: g.x, y: HEIGHT - 80, x2: WIDTH / 2, y2: 190, t: 0.9, max: 0.9, color: "#facc15" }); killEnemies(g.enemies); damageBoss(40); g.shake = 0.4; }
           else if (shipIndex === 3) {
-            killEnemies([...g.enemies].filter((e) => e.alive).slice(0, 5));
+            const targets = [...g.enemies].filter((e) => e.alive).slice(0, 5);
+            for (const t of targets) g.effects.push({ kind: "bolt", x: g.x, y: HEIGHT - 80, x2: t.x, y2: t.y, t: 0.45, max: 0.45, color: "#fde68a" });
+            if (g.boss) g.effects.push({ kind: "bolt", x: g.x, y: HEIGHT - 80, x2: g.boss.x, y2: g.boss.y, t: 0.45, max: 0.45, color: "#fde68a" });
+            killEnemies(targets);
             damageBoss(50);
-          } else if (shipIndex === 4) g.shieldUntil = g.time + 8;
+          } else if (shipIndex === 4) { g.shieldUntil = g.time + 8; ring(ship.color); }
           else if (shipIndex === 5) {
             for (let i = 0; i < 6; i++) {
               const angle = -Math.PI / 2 + (i - 2.5) * 0.35;
               g.missiles.push({ x: g.x, y: HEIGHT - 85, vx: Math.cos(angle) * 260, vy: Math.sin(angle) * 260 });
             }
-          } else if (shipIndex === 6) { killEnemies(g.enemies); damageBoss(70); }
+          } else if (shipIndex === 6) {
+            g.effects.push({ kind: "wave", x: 0, y: HEIGHT, t: 0.8, max: 0.8, color: "#f97316" });
+            killEnemies(g.enemies); damageBoss(70);
+          }
           else if (shipIndex === 7) {
             for (const enemy of g.enemies) enemy.hp -= 5;
             killEnemies(g.enemies.filter((e) => e.hp <= 0));
             g.slowUntil = g.time + 4;
+            for (const t of g.enemies.filter((e) => e.alive))
+              g.effects.push({ kind: "fireball", x: g.x, y: HEIGHT - 80, x2: t.x, y2: t.y, t: 0.45, max: 0.45, color: "#c084fc" });
+            if (g.boss) g.effects.push({ kind: "fireball", x: g.x, y: HEIGHT - 80, x2: g.boss.x, y2: g.boss.y, t: 0.45, max: 0.45, color: "#c084fc" });
+            ring("#c084fc");
             damageBoss(90);
             g.shake = 0.4;
-          } else if (shipIndex === 8) g.slowUntil = g.time + 6;
+          } else if (shipIndex === 8) { g.slowUntil = g.time + 6; ring("#a5f3fc"); flash("#a5f3fc"); }
           else if (shipIndex === 9) {
+            g.effects.push({ kind: "nova", x: WIDTH / 2, y: 200, t: 1.1, max: 1.1, color: "#fbbf24" });
             killEnemies(g.enemies);
             g.shieldUntil = g.time + 4;
             damageBoss(180);
@@ -338,6 +455,9 @@ export default function SpaceBattle({
         if (g.shieldUntil > g.time) g.invulnerable = Math.max(g.invulnerable, 0.1);
         for (const p of g.particles) { p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 160 * dt; p.life -= dt; }
         g.particles = g.particles.filter(p => p.life > 0);
+        for (const e of g.effects) e.t -= dt;
+        g.effects = g.effects.filter(e => e.t > 0);
+        for (const m of g.missiles) g.particles.push({ x: m.x, y: m.y + 8, vx: (Math.random() - 0.5) * 30, vy: 60, life: 0.35, color: "#fde68a", size: 2.5 });
         for (const enemy of g.enemies) {
           enemy.y += enemy.speed * dt * (slowed ? 0.35 : 1);
           if (enemy.kind === "fast") enemy.x += Math.sin(g.time * 4 + enemy.phase) * 70 * dt;
@@ -572,7 +692,7 @@ export default function SpaceBattle({
   }, [moveSpeed, fireRate, shotCount, damage, ship, shipIndex, gameData, setGameData]);
 
   const start = () => {
-    gameRef.current = { x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: selectedStage, wave: 1, spawned: 0, between: 1.6, boss: null, time: 0, spawn: 0, fire: 0, last: performance.now(), active: true, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0, charge: 0, specialQueued: false, missiles: [], spreadUntil: 0, rapidUntil: 0, shieldUntil: 0, slowUntil: 0, bonuses: [], tripleUntil: 0 };
+    gameRef.current = { x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: selectedStage, wave: 1, spawned: 0, between: 1.6, boss: null, time: 0, spawn: 0, fire: 0, last: performance.now(), active: true, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0, charge: 0, specialQueued: false, missiles: [], spreadUntil: 0, rapidUntil: 0, shieldUntil: 0, slowUntil: 0, bonuses: [], tripleUntil: 0, effects: [] };
     inputRef.current = { left: false, right: false, shoot: false };
     setScore(0); setLives(3); setStage(selectedStage); setWave(1); setAwardMessage(""); setCharge(0); setStatus("playing");
   };
