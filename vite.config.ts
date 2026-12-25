@@ -14,7 +14,10 @@ export default defineConfig({
         short_name: "סייר החלל",
 
         description:
-          "משחק חלל למשימה היומית",
+          "משחק חלל שהופך את המנה היומית למשימה בין כוכבים",
+
+        lang: "he",
+        dir: "rtl",
 
         theme_color: "#12376d",
         background_color: "#07162d",
