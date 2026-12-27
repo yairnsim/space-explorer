@@ -796,7 +796,7 @@ export default function SpaceBattle({
       </div>
       <canvas
         ref={canvasRef} width={WIDTH} height={HEIGHT} aria-label="זירת קרב חלל"
-        style={{ width: "100%", height: "auto", display: "block", borderRadius: 16, border: "1px solid #40618a", touchAction: "none" }}
+        style={{ width: "100%", height: "auto", display: "block", borderRadius: 16, border: "1px solid #40618a", touchAction: "pan-y" }}
         onPointerDown={(e) => {
           const rect = e.currentTarget.getBoundingClientRect();
           inputRef.current.dragX = ((e.clientX - rect.left) / rect.width) * WIDTH;
