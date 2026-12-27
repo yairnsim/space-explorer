@@ -97,7 +97,7 @@ export default function SpaceBattle({
 }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const gameRef = useRef<Game>({ x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: 1, wave: 1, spawned: 0, between: 0, boss: null, time: 0, spawn: 0, fire: 0, last: 0, active: false, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0, charge: 0, specialQueued: false, missiles: [], spreadUntil: 0, rapidUntil: 0, shieldUntil: 0, slowUntil: 0, bonuses: [], tripleUntil: 0, effects: [] });
-  const inputRef = useRef({ left: false, right: false, shoot: false });
+  const inputRef = useRef<{ left: boolean; right: boolean; shoot: boolean; dragX: number | null }>({ left: false, right: false, shoot: false, dragX: null });
   const [status, setStatus] = useState<"ready" | "playing" | "paused" | "over">("ready");
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
@@ -347,6 +347,12 @@ export default function SpaceBattle({
       if (g.active && !g.paused) {
         if (inputRef.current.left) g.x -= moveSpeed * dt;
         if (inputRef.current.right) g.x += moveSpeed * dt;
+        if (inputRef.current.dragX !== null) {
+          // Dragging: the ship chases the finger. Ship speed sets how
+          // fast it catches up, so better ships feel sharper.
+          const follow = 1 - Math.exp(-(moveSpeed / 45) * dt);
+          g.x += (inputRef.current.dragX - g.x) * follow;
+        }
         g.x = Math.max(28, Math.min(WIDTH - 28, g.x));
         g.spawn += dt; g.fire += dt; g.time += dt;
         const slowed = g.slowUntil > g.time;
@@ -432,7 +438,7 @@ export default function SpaceBattle({
           g.spawned += 1; g.spawn = 0;
         }
         const currentFireRate = g.rapidUntil > g.time ? fireRate / 2 : fireRate;
-        if (inputRef.current.shoot && g.fire >= currentFireRate) {
+        if (g.fire >= currentFireRate) { // auto fire
           if (g.spreadUntil > g.time) {
             for (const vx of [-160, -80, 0, 80, 160]) {
               g.shots.push({ x: g.x, y: HEIGHT - 85, vx });
@@ -615,7 +621,7 @@ export default function SpaceBattle({
                   localStorage.setItem("gameCompleted", "true");
                   setAwardMessage(`ניצחת את הבוס האחרון וסיימת את המשחק! +${coinAward} מטבעות`);
                   g.active = false; setStatus("over");
-                  inputRef.current = { left: false, right: false, shoot: false };
+                  inputRef.current = { left: false, right: false, shoot: false, dragX: null };
                   if (g.score > Number(localStorage.getItem("battleBestScore") || 0)) {
                     localStorage.setItem("battleBestScore", String(g.score));
                     setBestScore(g.score);
@@ -660,7 +666,7 @@ export default function SpaceBattle({
         g.enemies = g.enemies.filter(e => e.alive);
         g.shots = g.shots.filter(s => s.y > -20);
         if (g.lives <= 0) {
-          g.active = false; setStatus("over"); inputRef.current = { left: false, right: false, shoot: false };
+          g.active = false; setStatus("over"); inputRef.current = { left: false, right: false, shoot: false, dragX: null };
           if (g.score > Number(localStorage.getItem("battleBestScore") || 0)) {
             localStorage.setItem("battleBestScore", String(g.score));
             setBestScore(g.score);
@@ -677,10 +683,22 @@ export default function SpaceBattle({
     frame = requestAnimationFrame(tick);
 
     const keyDown = (e: KeyboardEvent) => {
-      if (["ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault();
+      if (["ArrowLeft", "ArrowRight", "ArrowUp", " "].includes(e.key)) e.preventDefault();
       if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") inputRef.current.left = true;
       if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") inputRef.current.right = true;
       if (e.key === " ") inputRef.current.shoot = true;
+      // Special weapon: X, ArrowUp or Shift, when the charge is full.
+      if (
+        (e.key.toLowerCase() === "x" || e.key === "ArrowUp" || e.key === "Shift") &&
+        !e.repeat
+      ) {
+        const g = gameRef.current;
+        if (g.active && !g.paused && g.charge >= 100) {
+          g.charge = 0;
+          setCharge(0);
+          g.specialQueued = true;
+        }
+      }
     };
     const keyUp = (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") inputRef.current.left = false;
@@ -693,14 +711,14 @@ export default function SpaceBattle({
 
   const start = () => {
     gameRef.current = { x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: selectedStage, wave: 1, spawned: 0, between: 1.6, boss: null, time: 0, spawn: 0, fire: 0, last: performance.now(), active: true, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0, charge: 0, specialQueued: false, missiles: [], spreadUntil: 0, rapidUntil: 0, shieldUntil: 0, slowUntil: 0, bonuses: [], tripleUntil: 0, effects: [] };
-    inputRef.current = { left: false, right: false, shoot: false };
+    inputRef.current = { left: false, right: false, shoot: false, dragX: null };
     setScore(0); setLives(3); setStage(selectedStage); setWave(1); setAwardMessage(""); setCharge(0); setStatus("playing");
   };
   const togglePause = () => {
     const g = gameRef.current;
     if (!g.active) return;
     g.paused = !g.paused; g.last = performance.now();
-    inputRef.current = { left: false, right: false, shoot: false };
+    inputRef.current = { left: false, right: false, shoot: false, dragX: null };
     setStatus(g.paused ? "paused" : "playing");
   };
   const bind = (key: "left" | "right" | "shoot") => ({
@@ -714,40 +732,22 @@ export default function SpaceBattle({
   });
 
   const controlStyle: React.CSSProperties = {
-    width: 68, height: 68, flexShrink: 0, padding: 0,
-    border: "2px solid #38bdf8", borderRadius: "50%",
-    color: "white", background: "linear-gradient(145deg, #1e3a8a, #0b1738)",
-    fontSize: 28, fontWeight: 700, cursor: "pointer",
-    boxShadow: "0 0 14px rgba(56,189,248,0.4)",
+    width: 72, height: 72, flexShrink: 0, padding: 0,
+    border: "3px solid #38bdf8", borderRadius: "50%",
+    color: "#bae6fd",
+    background:
+      "radial-gradient(circle at 35% 30%, #3b82f6 0%, #1e3a8a 45%, #0b1738 100%)",
+    fontSize: 30, fontWeight: 900, cursor: "pointer",
+    boxShadow:
+      "0 6px 0 #0c2a5e, 0 10px 18px rgba(0,0,0,.55), inset 0 2px 6px rgba(255,255,255,.45), 0 0 16px rgba(56,189,248,.45)",
+    textShadow: "0 2px 4px rgba(0,0,0,.6)",
     touchAction: "none", userSelect: "none",
     WebkitUserSelect: "none", WebkitTouchCallout: "none",
     WebkitTapHighlightColor: "transparent",
   };
-  const shootStyle: React.CSSProperties = {
-    ...controlStyle, width: 82, height: 82,
-    background: "linear-gradient(145deg, #8b5cf6, #5b21b6)",
-    border: "3px solid #c4b5fd",
-    boxShadow: "0 0 18px rgba(139,92,246,0.5)",
-    fontSize: 38, display: "flex", alignItems: "center", justifyContent: "center", lineHeight: 1,
-  };
 
   return (
     <section className="card" dir="rtl">
-      <h2><Gamepad2 size={22} color="#c084fc" style={{verticalAlign:"-4px"}} /> קרב החלל</h2>
-      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 10, fontWeight: 700 }}>
-        <span><Trophy size={17} color="#fbbf24" style={{verticalAlign:"-3px"}} /> {score} · שיא {Math.max(bestScore, score)}</span><span>שלב {stage} · גל {wave}/10</span><span>{Array.from({length: Math.max(0, lives)}).map((_, i) => <Heart key={i} size={17} color="#f87171" fill="#f87171" style={{verticalAlign:"-3px"}} />)}</span>
-        <button
-          type="button"
-          aria-label={muted ? "הפעל צלילים" : "השתק צלילים"}
-          onClick={() => { setMuted(!muted); setMutedState(!muted); }}
-          style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", padding: 0 }}
-        >
-          {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
-        </button>
-      </div>
-      <div style={{ fontSize: 12, textAlign: "center", marginBottom: 8, opacity: 0.85 }}>
-        <Rocket size={15} color="#fb923c" style={{verticalAlign:"-2px"}} /> {ship.name} | מהירות {moveSpeed} | {shotCount === 1 ? "ירייה אחת" : shotCount === 2 ? "ירייה כפולה" : "ירייה משולשת"} | נזק {damage} | {ship.weapon}
-      </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 6, justifyContent: "center", marginBottom: 8 }}>
         {Array.from({ length: MAX_STAGE }, (_, i) => i + 1).map((n) => (
           <button
@@ -766,13 +766,50 @@ export default function SpaceBattle({
           </button>
         ))}
       </div>
+      <h2><Gamepad2 size={22} color="#c084fc" style={{verticalAlign:"-4px"}} /> קרב החלל</h2>
+      <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 10, fontWeight: 700 }}>
+        <span><Trophy size={17} color="#fbbf24" style={{verticalAlign:"-3px"}} /> {score} · שיא {Math.max(bestScore, score)}</span><span>שלב {stage} · גל {wave}/10</span><span>{Array.from({length: Math.max(0, lives)}).map((_, i) => <Heart key={i} size={17} color="#f87171" fill="#f87171" style={{verticalAlign:"-3px"}} />)}</span>
+        <button
+          type="button"
+          aria-label={muted ? "הפעל צלילים" : "השתק צלילים"}
+          onClick={() => { setMuted(!muted); setMutedState(!muted); }}
+          style={{ background: "none", border: "none", fontSize: 20, cursor: "pointer", padding: 0 }}
+        >
+          {muted ? <VolumeX size={20} /> : <Volume2 size={20} />}
+        </button>
+      </div>
+      {status !== "playing" && status !== "paused" && (
+      <>
+      <div style={{ fontSize: 12, textAlign: "center", marginBottom: 8, opacity: 0.85 }}>
+        <Rocket size={15} color="#fb923c" style={{verticalAlign:"-2px"}} /> {ship.name} | מהירות {moveSpeed} | {shotCount === 1 ? "ירייה אחת" : shotCount === 2 ? "ירייה כפולה" : "ירייה משולשת"} | נזק {damage} | {ship.weapon}
+      </div>
+      <div style={{ fontSize: 11, textAlign: "center", marginBottom: 8, opacity: 0.65 }}>
+        במחשב: חצים או A/D לזוז, X לנשק מיוחד
+      </div>
+      </>
+      )}
       {awardMessage && (
         <div style={{ textAlign: "center", fontWeight: 700, marginBottom: 8 }}>{awardMessage}</div>
       )}
       <div style={{ height: 14, background: "#1e293b", borderRadius: 999, overflow: "hidden", marginBottom: 8 }}>
         <div style={{ height: "100%", width: `${charge}%`, background: ship.color, transition: "width .15s" }} />
       </div>
-      <canvas ref={canvasRef} width={WIDTH} height={HEIGHT} aria-label="זירת קרב חלל" style={{ width: "100%", height: "auto", display: "block", borderRadius: 16, border: "1px solid #40618a" }} />
+      <canvas
+        ref={canvasRef} width={WIDTH} height={HEIGHT} aria-label="זירת קרב חלל"
+        style={{ width: "100%", height: "auto", display: "block", borderRadius: 16, border: "1px solid #40618a", touchAction: "none" }}
+        onPointerDown={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          inputRef.current.dragX = ((e.clientX - rect.left) / rect.width) * WIDTH;
+          e.currentTarget.setPointerCapture(e.pointerId);
+        }}
+        onPointerMove={(e) => {
+          if (inputRef.current.dragX === null) return;
+          const rect = e.currentTarget.getBoundingClientRect();
+          inputRef.current.dragX = ((e.clientX - rect.left) / rect.width) * WIDTH;
+        }}
+        onPointerUp={() => { inputRef.current.dragX = null; }}
+        onPointerCancel={() => { inputRef.current.dragX = null; }}
+      />
       <div dir="rtl" style={{
         display: "flex", justifyContent: "space-between", alignItems: "center",
         gap: 8, marginTop: 12, padding: "12px 8px", borderRadius: 20,
@@ -780,8 +817,8 @@ export default function SpaceBattle({
         WebkitUserSelect: "none", WebkitTouchCallout: "none"
       }}>
         <div style={{ display: "flex", gap: 8 }}>
-          <button type="button" style={controlStyle} {...bind("right")} aria-label="ימינה">▶</button>
-          <button type="button" style={controlStyle} {...bind("left")} aria-label="שמאלה">◀</button>
+          <button type="button" style={controlStyle} {...bind("right")} aria-label="ימינה">➤</button>
+          <button type="button" style={controlStyle} {...bind("left")} aria-label="שמאלה"><span style={{ display: "inline-block", transform: "scaleX(-1)" }}>➤</span></button>
         </div>
         <div style={{ display: "flex", gap: 8, alignItems: "center" }}>
           <button
@@ -805,10 +842,9 @@ export default function SpaceBattle({
           >
             <WeaponIcon shipId={ship.id} size={30} color={ship.color} />
           </button>
-          <button type="button" style={shootStyle} {...bind("shoot")} aria-label="ירי">✦</button>
         </div>
       </div>
-      <p style={{ fontSize: 13, opacity: 0.8, textAlign: "center" }}>לחיצה ממושכת לתנועה ולירי. במחשב: חצים ומקש רווח.</p>
+      <p style={{ fontSize: 13, opacity: 0.8, textAlign: "center" }}>הירי אוטומטי. גרור באצבע על הזירה או השתמש בחצים. במחשב: חצים לזוז, X לנשק מיוחד.</p>
       {status === "ready" || status === "over" ? <button type="button" className="startBtn" onClick={start}>{status === "over" ? "משחק חדש" : "התחל משחק"}</button> : <button type="button" className="pauseBtn" onClick={togglePause}>{status === "paused" ? "המשך" : "עצור"}</button>}
     </section>
   );
