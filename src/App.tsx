@@ -8,6 +8,7 @@ import Garage from "./components/Garage";
 import TreasureBox from "./components/TreasureBox";
 import SpaceBattle from "./components/SpaceBattle";
 import ParentSettings from "./components/ParentSettings";
+import Welcome from "./components/Welcome";
 import GameDialog, { GameToast, type GameDialogState } from "./components/GameDialog";
 import { isParentPin } from "./doseSettings";
 import "./styles/app.css";
@@ -34,6 +35,14 @@ export default function App(){
   localStorage.getItem("selectedShip") || "explorer"
   );
  const [screen, setScreen] = useState("home");
+ const [showWelcome, setShowWelcome] = useState(
+   () =>
+     !localStorage.getItem("welcomeSeen") &&
+     !Number(localStorage.getItem("missions") || 0) &&
+     !Number(localStorage.getItem("xp") || 0) &&
+     !Number(localStorage.getItem("coins") || 0) &&
+     !localStorage.getItem("parentPin")
+ );
  const [missionSeconds, setMissionSeconds] = useState<number | null>(null);
  const [parentUnlocked, setParentUnlocked] = useState(false);
  const [, setDoseVersion] = useState(0);
@@ -111,7 +120,20 @@ return (
         missionSeconds={missionSeconds}
       />
 
-      {screen === "home" && (
+      {showWelcome ? (
+        <Welcome
+          onParentSetup={() => {
+            localStorage.setItem("welcomeSeen", "true");
+            setShowWelcome(false);
+            setParentUnlocked(true);
+            setScreen("settings");
+          }}
+          onSkip={() => {
+            localStorage.setItem("welcomeSeen", "true");
+            setShowWelcome(false);
+          }}
+        />
+      ) : screen === "home" && (
         <>
           <MissionCard
             gameData={gameData}
