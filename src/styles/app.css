@@ -310,3 +310,131 @@ h4 {
 
 
 
+
+/* In-game messages instead of browser dialogs */
+.gameToast {
+    position: fixed;
+    left: 50%;
+    bottom: 96px;
+    transform: translateX(-50%);
+    z-index: 60;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    max-width: min(92vw, 400px);
+    padding: 13px 18px;
+    border: 1px solid rgba(251, 146, 60, 0.55);
+    border-radius: 999px;
+    background: rgba(7, 22, 45, 0.96);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    text-align: center;
+    animation: gameToastIn 0.25s ease;
+}
+
+@keyframes gameToastIn {
+    from { opacity: 0; transform: translate(-50%, 12px); }
+    to { opacity: 1; transform: translate(-50%, 0); }
+}
+
+.gameDialogOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 70;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(3, 10, 24, 0.72);
+}
+
+.gameDialog {
+    position: relative;
+    width: min(92vw, 380px);
+    padding: 26px 22px 22px;
+    border: 1px solid rgba(251, 191, 36, 0.35);
+    border-radius: 24px;
+    background: linear-gradient(160deg, #12376d, #07162d);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    color: #fff;
+    text-align: center;
+}
+
+.gameDialog h3 {
+    margin: 8px 0 12px;
+    font-size: 20px;
+}
+
+.gameDialog p {
+    margin: 0 0 6px;
+    line-height: 1.5;
+    opacity: 0.92;
+}
+
+.gameDialogClose {
+    position: absolute;
+    top: 10px;
+    inset-inline-end: 10px;
+    display: flex;
+    padding: 6px;
+    border: none;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    cursor: pointer;
+}
+
+.gameDialogInput {
+    width: 100%;
+    box-sizing: border-box;
+    margin-top: 10px;
+    padding: 13px 14px;
+    border: 1px solid rgba(255, 255, 255, 0.3);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.1);
+    color: #fff;
+    font-size: 16px;
+    font-family: inherit;
+    resize: vertical;
+}
+
+.gameDialogInput::placeholder {
+    color: rgba(255, 255, 255, 0.55);
+}
+
+.gameDialogPin {
+    text-align: center;
+    font-size: 22px;
+    letter-spacing: 6px;
+}
+
+.gameDialogActions {
+    display: flex;
+    gap: 10px;
+    margin-top: 18px;
+}
+
+.gameDialogBtn {
+    flex: 1;
+    padding: 13px;
+    border: none;
+    border-radius: 14px;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.gameDialogBtn.primary {
+    background: linear-gradient(135deg, #f97316, #fb923c);
+}
+
+.gameDialogBtn.danger {
+    background: linear-gradient(135deg, #dc2626, #ef4444);
+}
+
+.gameDialogBtn.cancel {
+    background: rgba(255, 255, 255, 0.14);
+}

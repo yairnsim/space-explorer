@@ -74,16 +74,16 @@ const WIDTH = 360;
 const HEIGHT = 480;
 
 const SHIPS = [
-  { id: "explorer", name: "סייר", image: "01_Explorer.png", damage: 1, color: "#38bdf8", weapon: "ירי מפוזר" },
-  { id: "falcon", name: "בז", image: "02_Falcon.png", damage: 1, color: "#60a5fa", weapon: "ירי מהיר" },
-  { id: "titan", name: "טיטאן", image: "03_Titan.png", damage: 2, color: "#facc15", weapon: "פצצת טיטאן" },
-  { id: "lightning", name: "ברק", image: "04_Lightning.png", damage: 2, color: "#fb7185", weapon: "שרשרת ברקים" },
-  { id: "orbiter", name: "מגן החלל", image: "05_Orbiter.png", damage: 2, color: "#22d3ee", weapon: "מגן מסלולי" },
-  { id: "lunar-x", name: "לונאר", image: "06_Lunar_X.png", damage: 2, color: "#4ade80", weapon: "טילי ירח" },
-  { id: "mars-runner", name: "סייר מאדים", image: "07_Mars_Runner.png", damage: 3, color: "#fb923c", weapon: "גל אש" },
-  { id: "nova", name: "להבה", image: "08_Nova.png", damage: 3, color: "#c084fc", weapon: "פיצוץ להבה" },
-  { id: "galaxy-rider", name: "רוכב הגלקסיה", image: "09_Galaxy_Rider.png", damage: 3, color: "#a5f3fc", weapon: "האטת זמן" },
-  { id: "cosmic-king", name: "מלך החלל", image: "10_Cosmic_King.png", damage: 4, color: "#fbbf24", weapon: "סופרנובה" },
+  { id: "explorer", name: "סייר", damage: 1, color: "#38bdf8", weapon: "ירי מפוזר" },
+  { id: "falcon", name: "בז", damage: 1, color: "#60a5fa", weapon: "ירי מהיר" },
+  { id: "titan", name: "טיטאן", damage: 2, color: "#facc15", weapon: "פצצת טיטאן" },
+  { id: "lightning", name: "ברק", damage: 2, color: "#fb7185", weapon: "שרשרת ברקים" },
+  { id: "orbiter", name: "מגן החלל", damage: 2, color: "#22d3ee", weapon: "מגן מסלולי" },
+  { id: "lunar-x", name: "לונאר", damage: 2, color: "#4ade80", weapon: "טילי ירח" },
+  { id: "mars-runner", name: "סייר מאדים", damage: 3, color: "#fb923c", weapon: "גל אש" },
+  { id: "nova", name: "להבה", damage: 3, color: "#c084fc", weapon: "פיצוץ להבה" },
+  { id: "galaxy-rider", name: "רוכב הגלקסיה", damage: 3, color: "#a5f3fc", weapon: "האטת זמן" },
+  { id: "cosmic-king", name: "מלך החלל", damage: 4, color: "#fbbf24", weapon: "סופרנובה" },
 ];
 
 export default function SpaceBattle({
@@ -126,7 +126,7 @@ export default function SpaceBattle({
     const img = new Image();
     img.src = spriteArt[ship.id];
     shipImage.current = img;
-  }, [ship.image]);
+  }, [ship.id]);
 
   useEffect(() => {
     const canvas = canvasRef.current;

@@ -104,7 +104,9 @@ const level =
   xp < 8000 ? 7 :
   xp < 16000 ? 8 :
   xp < 32000 ? 9 :
-  10;
+  xp < 50000 ? 10 :
+  xp < 75000 ? 11 :
+  12;
 
 const levelAchievements = [
   {

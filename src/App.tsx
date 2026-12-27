@@ -1,5 +1,5 @@
 import { Download, Gamepad2, Home, Rocket, Settings, Trash2, Trophy, Upload, Users } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Achievements from "./components/Achievements";
 import Header from "./components/Header";
 import MissionCard from "./components/MissionCard";
@@ -8,6 +8,7 @@ import Garage from "./components/Garage";
 import TreasureBox from "./components/TreasureBox";
 import SpaceBattle from "./components/SpaceBattle";
 import ParentSettings from "./components/ParentSettings";
+import GameDialog, { GameToast, type GameDialogState } from "./components/GameDialog";
 import { isParentPin } from "./doseSettings";
 import "./styles/app.css";
 
@@ -36,6 +37,18 @@ export default function App(){
  const [missionSeconds, setMissionSeconds] = useState<number | null>(null);
  const [parentUnlocked, setParentUnlocked] = useState(false);
  const [, setDoseVersion] = useState(0);
+ const [dialog, setDialog] = useState<GameDialogState | null>(null);
+ const [toast, setToast] = useState("");
+ const toastTimer = useRef<number | undefined>(undefined);
+
+ const notify = (message: string) => {
+  setToast(message);
+  window.clearTimeout(toastTimer.current);
+  toastTimer.current = window.setTimeout(() => setToast(""), 3200);
+ };
+
+ const askPin = (title: string, onSubmit: (pin: string) => void) =>
+  setDialog({ kind: "pin", title, submitLabel: "אישור", onSubmit });
 
  // Keep the mission timer visible on every screen while a mission is running.
  useEffect(() => {
@@ -123,6 +136,7 @@ return (
     setSelectedShip={setSelectedShip}
     gameData={gameData}
     setGameData={setGameData}
+    notify={notify}
   />
 )}
 
@@ -164,12 +178,13 @@ return (
                   setParentUnlocked(true);
                   return;
                 }
-                const pin = prompt("הכנס קוד הורים");
-                if (!isParentPin(pin)) {
-                  alert("קוד שגוי");
-                  return;
-                }
-                setParentUnlocked(true);
+                askPin("הכנס קוד הורים", (pin) => {
+                  if (!isParentPin(pin)) {
+                    notify("קוד שגוי");
+                    return;
+                  }
+                  setParentUnlocked(true);
+                });
               }}
             >
               <Users size={20} style={{verticalAlign:"-4px"}} /> מסך הורים — הגדרת מנה יומית
@@ -194,11 +209,10 @@ return (
   onClick={() => {
 const saveData = { ...localStorage };
 
-    navigator.clipboard.writeText(
-      JSON.stringify(saveData)
-    );
-
-    alert("קוד השמירה הועתק ללוח");
+    navigator.clipboard
+      .writeText(JSON.stringify(saveData))
+      .then(() => notify("קוד השמירה הועתק ללוח"))
+      .catch(() => notify("לא הצלחנו להעתיק את קוד השמירה"));
   }}
 >
   <Upload size={18} style={{verticalAlign:"-3px"}} /> ייצא שמירה
@@ -207,39 +221,31 @@ const saveData = { ...localStorage };
 <button
   className="pauseBtn"
   onClick={() => {
-    const pin = prompt(
-      "הכנס קוד מפתח"
-    );
-
-    if (!isParentPin(pin)) {
-      alert("קוד שגוי");
-      return;
-    }
-
-    const saveCode = prompt(
-      "הדבק כאן את קוד השמירה"
-    );
-
-    if (!saveCode) return;
-
-    try {
-      const saveData = JSON.parse(saveCode);
-
-      Object.entries(saveData).forEach(
-        ([key, value]) => {
-          localStorage.setItem(
-            key,
-            String(value)
-          );
-        }
-      );
-
-      alert("השמירה שוחזרה בהצלחה");
-
-      location.reload();
-    } catch {
-      alert("קוד שמירה לא תקין");
-    }
+    askPin("הכנס קוד מפתח", (pin) => {
+      if (!isParentPin(pin)) {
+        notify("קוד שגוי");
+        return;
+      }
+      setDialog({
+        kind: "text",
+        title: "הדבק כאן את קוד השמירה",
+        placeholder: "קוד שמירה",
+        submitLabel: "שחזר שמירה",
+        onSubmit: (saveCode) => {
+          if (!saveCode.trim()) return;
+          try {
+            const saveData = JSON.parse(saveCode);
+            Object.entries(saveData).forEach(([key, value]) => {
+              localStorage.setItem(key, String(value));
+            });
+            notify("השמירה שוחזרה בהצלחה");
+            window.setTimeout(() => location.reload(), 900);
+          } catch {
+            notify("קוד שמירה לא תקין");
+          }
+        },
+      });
+    });
   }}
 >
   <Download size={18} style={{verticalAlign:"-3px"}} /> ייבא שמירה
@@ -248,22 +254,23 @@ const saveData = { ...localStorage };
           <button
             className="settingsBtn"
             onClick={() => {
-                const pin = prompt(
-  "הכנס קוד מפתח"
-);
-
-if (!isParentPin(pin)) {
-  alert("קוד שגוי");
-  return;
-}
-              if (
-                confirm(
-                  "למחוק את כל ההתקדמות?"
-                )
-              ) {
-                localStorage.clear();
-                location.reload();
-              }
+              askPin("הכנס קוד מפתח", (pin) => {
+                if (!isParentPin(pin)) {
+                  notify("קוד שגוי");
+                  return;
+                }
+                setDialog({
+                  kind: "confirm",
+                  title: "איפוס כל ההתקדמות",
+                  message: "למחוק את כל ההתקדמות? אי אפשר לבטל את זה אחר כך.",
+                  confirmLabel: "כן, מחק הכול",
+                  danger: true,
+                  onConfirm: () => {
+                    localStorage.clear();
+                    location.reload();
+                  },
+                });
+              });
             }}
           >
             <Trash2 size={18} style={{verticalAlign:"-3px"}} /> איפוס כל ההתקדמות
@@ -337,6 +344,10 @@ if (!isParentPin(pin)) {
 </button>
       </div>
     </div>
+    {toast && <GameToast message={toast} />}
+    {dialog && (
+      <GameDialog dialog={dialog} onClose={() => setDialog(null)} />
+    )}
   </div>
 );
 }
