@@ -683,13 +683,12 @@ export default function SpaceBattle({
     frame = requestAnimationFrame(tick);
 
     const keyDown = (e: KeyboardEvent) => {
-      if (["ArrowLeft", "ArrowRight", "ArrowUp", " "].includes(e.key)) e.preventDefault();
+      if (["ArrowLeft", "ArrowRight", " "].includes(e.key)) e.preventDefault();
       if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") inputRef.current.left = true;
       if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") inputRef.current.right = true;
-      if (e.key === " ") inputRef.current.shoot = true;
-      // Special weapon: X, ArrowUp or Shift, when the charge is full.
-      if (
-        (e.key.toLowerCase() === "x" || e.key === "ArrowUp" || e.key === "Shift") &&
+      
+      // Special weapon: Space, when the charge is full.
+      if (e.key === " " &&
         !e.repeat
       ) {
         const g = gameRef.current;
@@ -703,7 +702,7 @@ export default function SpaceBattle({
     const keyUp = (e: KeyboardEvent) => {
       if (e.key === "ArrowLeft" || e.key.toLowerCase() === "a") inputRef.current.left = false;
       if (e.key === "ArrowRight" || e.key.toLowerCase() === "d") inputRef.current.right = false;
-      if (e.key === " ") inputRef.current.shoot = false;
+      
     };
     window.addEventListener("keydown", keyDown); window.addEventListener("keyup", keyUp);
     return () => { cancelAnimationFrame(frame); window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); };
@@ -784,7 +783,7 @@ export default function SpaceBattle({
         <Rocket size={15} color="#fb923c" style={{verticalAlign:"-2px"}} /> {ship.name} | מהירות {moveSpeed} | {shotCount === 1 ? "ירייה אחת" : shotCount === 2 ? "ירייה כפולה" : "ירייה משולשת"} | נזק {damage} | {ship.weapon}
       </div>
       <div style={{ fontSize: 11, textAlign: "center", marginBottom: 8, opacity: 0.65 }}>
-        במחשב: חצים או A/D לזוז, X לנשק מיוחד
+        במחשב: חצים או A/D לזוז, רווח לנשק מיוחד
       </div>
       </>
       )}
@@ -844,7 +843,7 @@ export default function SpaceBattle({
           </button>
         </div>
       </div>
-      <p style={{ fontSize: 13, opacity: 0.8, textAlign: "center" }}>הירי אוטומטי. גרור באצבע על הזירה או השתמש בחצים. במחשב: חצים לזוז, X לנשק מיוחד.</p>
+      <p style={{ fontSize: 13, opacity: 0.8, textAlign: "center" }}>הירי אוטומטי. גרור באצבע על הזירה או השתמש בחצים. במחשב: חצים לזוז, רווח לנשק מיוחד.</p>
       {status === "ready" || status === "over" ? <button type="button" className="startBtn" onClick={start}>{status === "over" ? "משחק חדש" : "התחל משחק"}</button> : <button type="button" className="pauseBtn" onClick={togglePause}>{status === "paused" ? "המשך" : "עצור"}</button>}
     </section>
   );
