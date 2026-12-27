@@ -34,7 +34,12 @@ export default function App(){
  const [selectedShip, setSelectedShip] = useState(
   localStorage.getItem("selectedShip") || "explorer"
   );
- const [screen, setScreen] = useState("home");
+ const [screen, setScreenState] = useState("home");
+ const setScreen = (next: string) => {
+   if (next !== "settings") setParentUnlocked(false);
+   setScreenState(next);
+   window.scrollTo(0, 0);
+ };
  const [showWelcome, setShowWelcome] = useState(
    () =>
      !localStorage.getItem("welcomeSeen") &&
@@ -58,6 +63,21 @@ export default function App(){
 
  const askPin = (title: string, onSubmit: (pin: string) => void) =>
   setDialog({ kind: "pin", title, submitLabel: "אישור", onSubmit });
+
+ // Before a personal code exists there is nothing to ask: run directly.
+ const withParentPin = (action: () => void) => {
+  if (!localStorage.getItem("parentPin")) {
+    action();
+    return;
+  }
+  askPin("הכנס קוד הורים", (pin) => {
+    if (!isParentPin(pin)) {
+      notify("קוד שגוי");
+      return;
+    }
+    action();
+  });
+ };
 
  // Keep the mission timer visible on every screen while a mission is running.
  useEffect(() => {
@@ -230,6 +250,7 @@ return (
   className="startBtn"
   onClick={() => {
 const saveData = { ...localStorage };
+delete (saveData as Record<string, string>).parentPin;
 
     navigator.clipboard
       .writeText(JSON.stringify(saveData))
@@ -243,11 +264,7 @@ const saveData = { ...localStorage };
 <button
   className="pauseBtn"
   onClick={() => {
-    askPin("הכנס קוד מפתח", (pin) => {
-      if (!isParentPin(pin)) {
-        notify("קוד שגוי");
-        return;
-      }
+    withParentPin(() => {
       setDialog({
         kind: "text",
         title: "הדבק כאן את קוד השמירה",
@@ -257,9 +274,26 @@ const saveData = { ...localStorage };
           if (!saveCode.trim()) return;
           try {
             const saveData = JSON.parse(saveCode);
+            if (
+              !saveData ||
+              typeof saveData !== "object" ||
+              Array.isArray(saveData) ||
+              !("xp" in saveData) ||
+              !("coins" in saveData) ||
+              Object.values(saveData).some(
+                (v) => typeof v !== "string" && typeof v !== "number"
+              )
+            ) {
+              notify("קוד שמירה לא תקין");
+              return;
+            }
+            const pin = localStorage.getItem("parentPin");
+            localStorage.clear();
             Object.entries(saveData).forEach(([key, value]) => {
-              localStorage.setItem(key, String(value));
+              if (key !== "parentPin")
+                localStorage.setItem(key, String(value));
             });
+            if (pin) localStorage.setItem("parentPin", pin);
             notify("השמירה שוחזרה בהצלחה");
             window.setTimeout(() => location.reload(), 900);
           } catch {
@@ -276,11 +310,7 @@ const saveData = { ...localStorage };
           <button
             className="settingsBtn"
             onClick={() => {
-              askPin("הכנס קוד מפתח", (pin) => {
-                if (!isParentPin(pin)) {
-                  notify("קוד שגוי");
-                  return;
-                }
+              withParentPin(() => {
                 setDialog({
                   kind: "confirm",
                   title: "איפוס כל ההתקדמות",

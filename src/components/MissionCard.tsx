@@ -264,10 +264,11 @@ export default function MissionCard({
       {checks.map((_, i) => (
         <label
           key={i}
-          className="fuel"
+          className="fuel" style={{ opacity: running ? 1 : 0.55 }}
         >
           <input
             type="checkbox"
+            disabled={!running}
             checked={checks[i]}
             onChange={() => {
               const n = [...checks];
@@ -298,7 +299,7 @@ export default function MissionCard({
         />
       </div>
 
-      {missionsToday() >= dailyMissionLimit() && !running ? (
+      {running || (seconds > 0 && !result) ? null : missionsToday() >= dailyMissionLimit() ? (
         <div className="result">
           <h3><CheckCircle2 size={20} color="#4ade80" style={{verticalAlign:"-4px"}} /> המשימה היומית הושלמה!</h3>
           <div>נתראה מחר למשימה הבאה</div>
