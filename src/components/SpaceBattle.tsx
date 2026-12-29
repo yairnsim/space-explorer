@@ -330,7 +330,7 @@ export default function SpaceBattle({
       if (g.active && g.between > 0) {
         ctx.fillStyle = "rgba(0,0,0,.45)"; ctx.fillRect(0, 170, WIDTH, 92);
         ctx.fillStyle = "white"; ctx.font = "bold 25px sans-serif";
-        ctx.fillText(g.wave === 10 ? "גל 10 — בוס!" : `שלב ${g.stage} · גל ${g.wave}/10`, WIDTH / 2, 215);
+        ctx.fillText(g.wave === 10 ? "גל 10 — בוס!" : `שלב ${g.stage} · גל \u2066${g.wave}/10\u2069`, WIDTH / 2, 215);
         ctx.font = "16px sans-serif";
         ctx.fillText(g.wave === 10 ? "התכונן!" : `${waveQuota(g.stage, g.wave)} אויבים בדרך!`, WIDTH / 2, 243);
       } else if (!g.active || g.paused) {
@@ -767,7 +767,7 @@ export default function SpaceBattle({
       </div>
       <h2><Gamepad2 size={22} color="#c084fc" style={{verticalAlign:"-4px"}} /> קרב החלל</h2>
       <div style={{ display: "flex", justifyContent: "space-between", gap: 8, marginBottom: 10, fontWeight: 700 }}>
-        <span><Trophy size={17} color="#fbbf24" style={{verticalAlign:"-3px"}} /> {score} · שיא {Math.max(bestScore, score)}</span><span>שלב {stage} · גל {wave}/10</span><span>{Array.from({length: Math.max(0, lives)}).map((_, i) => <Heart key={i} size={17} color="#f87171" fill="#f87171" style={{verticalAlign:"-3px"}} />)}</span>
+        <span><Trophy size={17} color="#fbbf24" style={{verticalAlign:"-3px"}} /> {score} · שיא {Math.max(bestScore, score)}</span><span>שלב {stage} · גל <span className="ltrNum" dir="ltr">{wave}/10</span></span><span>{Array.from({length: Math.max(0, lives)}).map((_, i) => <Heart key={i} size={17} color="#f87171" fill="#f87171" style={{verticalAlign:"-3px"}} />)}</span>
         <button
           type="button"
           aria-label={muted ? "הפעל צלילים" : "השתק צלילים"}

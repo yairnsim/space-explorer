@@ -179,7 +179,7 @@ const levelAchievements = [
                 {achievement.title}
               </div>
 
-              <div className="achievementProgress">
+              <div className="achievementProgress ltrNum" dir="ltr">
                 {achievement.progress}
               </div>
             </div>
@@ -199,7 +199,7 @@ const levelAchievements = [
                 {achievement.title}
               </div>
 
-              <div className="achievementProgress">
+              <div className="achievementProgress ltrNum" dir="ltr">
                 {achievement.progress}
               </div>
             </div>
@@ -221,7 +221,7 @@ const levelAchievements = [
         {achievement.title}
       </div>
 
-      <div className="achievementProgress">
+      <div className="achievementProgress ltrNum" dir="ltr">
         {achievement.progress}
       </div>
     </div>
@@ -241,7 +241,7 @@ const levelAchievements = [
         {achievement.title}
       </div>
 
-      <div className="achievementProgress">
+      <div className="achievementProgress ltrNum" dir="ltr">
         {achievement.progress}
       </div>
     </div>
@@ -261,7 +261,7 @@ const levelAchievements = [
         {achievement.title}
       </div>
 
-      <div className="achievementProgress">
+      <div className="achievementProgress ltrNum" dir="ltr">
         {achievement.progress}
       </div>
     </div>

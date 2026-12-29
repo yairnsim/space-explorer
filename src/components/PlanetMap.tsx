@@ -56,7 +56,7 @@ export default function PlanetMap({
     localStorage.setItem(rewardKey, "true");
     if (gameData && setGameData) setGameData({ ...gameData, xp, coins });
 
-    setMessage(`${unlocked.name} נפתח! +${unlocked.xpBonus} XP +${unlocked.coinBonus} מטבעות`);
+    setMessage(`${unlocked.name} נפתח! \u2066+${unlocked.xpBonus} XP\u2069 \u2066+${unlocked.coinBonus}\u2069 מטבעות`);
     setShowConfetti(true);
     setTimeout(() => setShowConfetti(false), 5000);
   }, [missions, gameData, setGameData]);

@@ -48,6 +48,9 @@ export default function App(){
      !Number(localStorage.getItem("coins") || 0) &&
      !localStorage.getItem("parentPin")
  );
+ // Scroll to top after the new screen renders (the wrapper above
+ // scrolls immediately; this covers every screen change, incl. battle).
+ useEffect(() => { window.scrollTo(0, 0); }, [screen, showWelcome]);
  const [missionSeconds, setMissionSeconds] = useState<number | null>(null);
  const [parentUnlocked, setParentUnlocked] = useState(false);
  const [, setDoseVersion] = useState(0);

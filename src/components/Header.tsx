@@ -87,13 +87,12 @@ export default function Header({
       {missionSeconds !== null && missionSeconds !== undefined && (
         <div>
           <Timer size={17} style={{verticalAlign:"-3px"}} /> משימה רצה:{" "}
-          {String(Math.floor(missionSeconds / 60)).padStart(2, "0")}:
-          {String(missionSeconds % 60).padStart(2, "0")}
+          <span className="ltrNum" dir="ltr">{String(Math.floor(missionSeconds / 60)).padStart(2, "0")}:{String(missionSeconds % 60).padStart(2, "0")}</span>
         </div>
       )}
       <div><Star size={17} color="#fbbf24" fill="#fbbf24" style={{verticalAlign:"-3px"}} /> רמה {level}</div>
       <div><Coins size={17} color="#fbbf24" style={{verticalAlign:"-3px"}} /> {coins}</div>
-      <div className="xp">XP {xp}</div>
+      <div className="xp"><span className="ltrNum" dir="ltr">XP {xp}</span></div>
 
       <div style={{ marginTop: "12px" }}>
         <div>התקדמות לרמה הבאה</div>
@@ -101,7 +100,7 @@ export default function Header({
           <div style={{ width: `${progress}%`, height: "100%", background: "linear-gradient(90deg,#3dff91,#ffcf33)" }} />
         </div>
         <div style={{ marginTop: "6px", fontSize: "14px" }}>
-          {xp} / {nextLevelXp} XP
+          <span className="ltrNum" dir="ltr">{xp} / {nextLevelXp} XP</span>
         </div>
       </div>
     </div>

@@ -9,6 +9,15 @@
 .container {
     max-width: 430px;
     margin: auto;
+    /* Room to scroll the last content above the sticky bottom nav */
+    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+}
+
+/* Numbers/fractions that must read left-to-right inside Hebrew text */
+.ltrNum {
+    direction: ltr;
+    unicode-bidi: isolate;
+    display: inline-block;
 }
 
 .card {
@@ -49,7 +58,8 @@
 .startBtn,
 .pauseBtn,
 .treasureBtn,
-.settingsBtn {
+.settingsBtn,
+.cancelBtn {
     width: 100%;
     padding: 14px;
     border: none;
@@ -65,7 +75,8 @@
     .startBtn:hover,
     .pauseBtn:hover,
     .treasureBtn:hover,
-    .settingsBtn:hover {
+    .settingsBtn:hover,
+    .cancelBtn:hover {
         transform: scale(1.02);
     }
 
@@ -87,6 +98,12 @@
 /* 🗑️ איפוס */
 .settingsBtn {
     background: linear-gradient( 135deg, #dc2626, #ef4444 );
+}
+
+/* Cancel current mission: quiet, secondary */
+.cancelBtn {
+    background: rgba(255, 255, 255, 0.12);
+    border: 1px solid rgba(255, 255, 255, 0.35);
 }
 
 .bottomNav {

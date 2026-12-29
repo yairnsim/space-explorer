@@ -5,6 +5,7 @@ import Confetti from "react-confetti";
 import type { GameData } from "../App";
 import { loadDoseSettings } from "../doseSettings";
 import { doseArt } from "../assets/doseArt";
+import GameDialog from "./GameDialog";
 import {
   dailyMissionLimit,
   missionsToday,
@@ -81,6 +82,22 @@ export default function MissionCard({
 
   const [result, setResult] =
     useState<ResultData | null>(null);
+
+  const [confirmCancel, setConfirmCancel] = useState(false);
+
+  // Cancel the current mission only: reset timer and checks, back to
+  // before-start. Progress, coins, streak, history and any treasure
+  // box are untouched. Not available after completion (result set).
+  const cancelMission = () => {
+    if (result) return;
+    localStorage.setItem("missionRunning", "false");
+    localStorage.removeItem("missionStartedAt");
+    localStorage.removeItem("missionElapsedBeforePause");
+    localStorage.removeItem("missionChecks");
+    setRunning(false);
+    setSeconds(0);
+    setChecks(Array.from({ length: dose.count }, () => false));
+  };
 
   useEffect(() => {
     if (!running) return;
@@ -239,7 +256,7 @@ export default function MissionCard({
           : ""}
       </h2>
 
-      <div className="timer">
+      <div className="timer" dir="ltr">
         {String(
           Math.floor(seconds / 60)
         ).padStart(2, "0")}
@@ -252,13 +269,13 @@ export default function MissionCard({
       <div>
         <Trophy size={17} color="#fbbf24" style={{verticalAlign:"-3px"}} /> שיא אישי:
         {" "}
-        {formatTime(
+        <span className="ltrNum" dir="ltr">{formatTime(
            Number(
              localStorage.getItem(
                "bestTime"
              ) || 0
            )
-        )}
+        )}</span>
       </div>
 
       {checks.map((_, i) => (
@@ -323,16 +340,6 @@ export default function MissionCard({
             "missionChecks",
             JSON.stringify(Array.from({ length: dose.count }, () => false))
           );
-          localStorage.setItem("treasureReady", "false");
-          localStorage.setItem("treasureOpened", "false");
-          localStorage.removeItem("treasureReward");
-
-          setGameData({
-            ...gameData,
-            treasureReady: false,
-            treasureOpened: false,
-          });
-
           setRunning(true);
         }}
       >
@@ -362,6 +369,28 @@ export default function MissionCard({
        </button>
 )}
 
+      {(running || (seconds > 0 && !result)) && !result && (
+        <button
+          className="cancelBtn"
+          onClick={() => setConfirmCancel(true)}
+        >
+          ביטול משימה
+        </button>
+      )}
+
+      {confirmCancel && (
+        <GameDialog
+          dialog={{
+            kind: "confirm",
+            title: "ביטול משימה",
+            message: "לבטל את המשימה הנוכחית? הטיימר והסימונים יתאפסו, וההתקדמות, המטבעות והרצף לא ייפגעו.",
+            confirmLabel: "כן, בטל משימה",
+            onConfirm: cancelMission,
+          }}
+          onClose={() => setConfirmCancel(false)}
+        />
+      )}
+
       {result && (
         <div className="result">
           <h3>
@@ -371,15 +400,15 @@ export default function MissionCard({
           </h3>
 
           <div>
-            <Timer size={16} style={{verticalAlign:"-3px"}} /> זמן: {result.time}
+            <Timer size={16} style={{verticalAlign:"-3px"}} /> זמן: <span className="ltrNum" dir="ltr">{result.time}</span>
           </div>
 
           <div>
-            <Star size={16} color="#fbbf24" fill="#fbbf24" style={{verticalAlign:"-3px"}} /> +{result.xp} XP
+            <Star size={16} color="#fbbf24" fill="#fbbf24" style={{verticalAlign:"-3px"}} /> <span className="ltrNum" dir="ltr">+{result.xp} XP</span>
           </div>
 
           <div>
-            <Coins size={16} color="#fbbf24" style={{verticalAlign:"-3px"}} /> +{result.coins} מטבעות
+            <Coins size={16} color="#fbbf24" style={{verticalAlign:"-3px"}} /> <span className="ltrNum" dir="ltr">+{result.coins}</span> מטבעות
           </div>
 
           <div>
