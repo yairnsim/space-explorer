@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { GameData } from "../App";
 import { spriteArt } from "../assets/spriteArt";
 import { enemyArt } from "../assets/enemyArt";
@@ -14,7 +14,14 @@ function enemyImage(key: string) {
   }
   return enemyImages[key];
 }
-import { sounds, isMuted, setMuted } from "../sounds";
+import { sounds, isMuted, setMuted, setSoundStorageKey } from "../sounds";
+import {
+  STANDALONE_COIN_BONUS_VALUE,
+  STANDALONE_FIRST_CLEAR_BONUS,
+  STANDALONE_REPEAT_BOSS_COINS_PER_STAGE,
+  STANDALONE_SCORE_POINTS_PER_COIN,
+  STANDALONE_WAVE_COINS_PER_STAGE,
+} from "../standaloneBattle";
 
 type Enemy = { x: number; y: number; alive: boolean; hp: number; speed: number; kind: "normal" | "fast" | "tank"; phase: number; shoot: number };
 type EnemyShot = { x: number; y: number; vx: number };
@@ -31,7 +38,7 @@ type Game = {
   shake: number; hurtFlash: number; invulnerable: number;
   charge: number; specialQueued: boolean; missiles: Missile[];
   spreadUntil: number; rapidUntil: number; shieldUntil: number; slowUntil: number;
-  bonuses: Bonus[]; tripleUntil: number; effects: Effect[];
+  bonuses: Bonus[]; tripleUntil: number; effects: Effect[]; scoreCoinsAwarded: number;
 };
 
 function explode(g: Game, x: number, y: number, color: string, count = 16) {
@@ -90,30 +97,50 @@ export default function SpaceBattle({
   selectedShip = "explorer",
   gameData,
   setGameData,
+  storagePrefix = "",
+  standaloneEconomy = false,
+  onCoinsChange,
+  onRunEnd,
+  onStatusChange,
 }: {
   selectedShip?: string;
   gameData?: GameData;
   setGameData?: (data: GameData) => void;
+  // The main app uses its original unprefixed keys. The standalone battle
+  // page passes a prefix so its progress is stored completely separately.
+  storagePrefix?: string;
+  // Standalone version: coins come from the battle itself (see
+  // standaloneBattle.ts for the calibration).
+  standaloneEconomy?: boolean;
+  onCoinsChange?: (coins: number) => void;
+  onRunEnd?: (score: number, stage: number) => void;
+  onStatusChange?: (status: "ready" | "playing" | "paused" | "over") => void;
 }) {
+  const key = useCallback((name: string) => `${storagePrefix}${name}`, [storagePrefix]);
+  setSoundStorageKey(key("soundMuted"));
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const gameRef = useRef<Game>({ x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: 1, wave: 1, spawned: 0, between: 0, boss: null, time: 0, spawn: 0, fire: 0, last: 0, active: false, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0, charge: 0, specialQueued: false, missiles: [], spreadUntil: 0, rapidUntil: 0, shieldUntil: 0, slowUntil: 0, bonuses: [], tripleUntil: 0, effects: [] });
+  const gameRef = useRef<Game>({ x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: 1, wave: 1, spawned: 0, between: 0, boss: null, time: 0, spawn: 0, fire: 0, last: 0, active: false, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0, charge: 0, specialQueued: false, missiles: [], spreadUntil: 0, rapidUntil: 0, shieldUntil: 0, slowUntil: 0, bonuses: [], tripleUntil: 0, effects: [], scoreCoinsAwarded: 0 });
   const inputRef = useRef<{ left: boolean; right: boolean; shoot: boolean; dragX: number | null }>({ left: false, right: false, shoot: false, dragX: null });
   const [status, setStatus] = useState<"ready" | "playing" | "paused" | "over">("ready");
   const [score, setScore] = useState(0);
   const [lives, setLives] = useState(3);
   const [stage, setStage] = useState(1);
   const [wave, setWave] = useState(1);
-  const [bestScore, setBestScore] = useState(() => Number(localStorage.getItem("battleBestScore") || 0));
+  const [bestScore, setBestScore] = useState(() => Number(localStorage.getItem(key("battleBestScore")) || 0));
   const [unlockedStage, setUnlockedStage] = useState(() =>
-    Math.min(MAX_STAGE, Math.max(1, Number(localStorage.getItem("battleUnlockedStage") || 1)))
+    Math.min(MAX_STAGE, Math.max(1, Number(localStorage.getItem(key("battleUnlockedStage")) || 1)))
   );
   const [selectedStage, setSelectedStage] = useState(() =>
-    Math.min(MAX_STAGE, Math.max(1, Number(localStorage.getItem("battleUnlockedStage") || 1)))
+    Math.min(MAX_STAGE, Math.max(1, Number(localStorage.getItem(key("battleUnlockedStage")) || 1)))
   );
   const [awardMessage, setAwardMessage] = useState("");
   const [charge, setCharge] = useState(0);
   const [muted, setMutedState] = useState(isMuted());
   const shipImage = useRef<HTMLImageElement | null>(null);
+
+  useEffect(() => {
+    onStatusChange?.(status);
+  }, [status, onStatusChange]);
 
   const shipIndex = Math.max(0, SHIPS.findIndex(s => s.id === selectedShip.toLowerCase()));
   const ship = SHIPS[shipIndex];
@@ -340,6 +367,24 @@ export default function SpaceBattle({
       }
     };
 
+    const addCoins = (amount: number) => {
+      if (amount <= 0) return;
+      const newCoins = Number(localStorage.getItem(key("coins")) || 0) + amount;
+      localStorage.setItem(key("coins"), String(newCoins));
+      if (gameData && setGameData) setGameData({ ...gameData, coins: newCoins });
+      onCoinsChange?.(newCoins);
+    };
+    // Standalone economy: 1 coin per 100 points, awarded as the score grows
+    // so a long run pays along the way, not only at game over.
+    const awardScoreCoins = (g: Game) => {
+      if (!standaloneEconomy) return;
+      const target = Math.floor(g.score / STANDALONE_SCORE_POINTS_PER_COIN);
+      if (target > g.scoreCoinsAwarded) {
+        addCoins(target - g.scoreCoinsAwarded);
+        g.scoreCoinsAwarded = target;
+      }
+    };
+
     const tick = (now: number) => {
       const g = gameRef.current;
       const dt = Math.min((now - (g.last || now)) / 1000, 0.05);
@@ -364,7 +409,7 @@ export default function SpaceBattle({
               enemy.alive = false;
               explode(g, enemy.x, enemy.y - 12, ship.color);
               g.score += enemy.kind === "tank" ? 300 : enemy.kind === "fast" ? 150 : 100;
-              localStorage.setItem("battleEnemiesKilled", String(Number(localStorage.getItem("battleEnemiesKilled") || 0) + 1));
+              localStorage.setItem(key("battleEnemiesKilled"), String(Number(localStorage.getItem(key("battleEnemiesKilled")) || 0) + 1));
             }
             setScore(g.score);
           };
@@ -522,7 +567,7 @@ export default function SpaceBattle({
                 setScore(g.score);
                 g.charge = Math.min(100, g.charge + 6);
                 setCharge(g.charge);
-                localStorage.setItem("battleEnemiesKilled", String(Number(localStorage.getItem("battleEnemiesKilled") || 0) + 1));
+                localStorage.setItem(key("battleEnemiesKilled"), String(Number(localStorage.getItem(key("battleEnemiesKilled")) || 0) + 1));
               }
               break;
             }
@@ -559,7 +604,7 @@ export default function SpaceBattle({
                 enemy.alive = false;
                 explode(g, enemy.x, enemy.y - 12, enemy.kind === "tank" ? "#fb923c" : enemy.kind === "fast" ? "#c4b5fd" : "#6ff7ff");
                 g.score += enemy.kind === "tank" ? 300 : enemy.kind === "fast" ? 150 : 100;
-                localStorage.setItem("battleEnemiesKilled", String(Number(localStorage.getItem("battleEnemiesKilled") || 0) + 1));
+                localStorage.setItem(key("battleEnemiesKilled"), String(Number(localStorage.getItem(key("battleEnemiesKilled")) || 0) + 1));
                 g.charge = Math.min(100, g.charge + 6);
                 setCharge(g.charge);
                 setScore(g.score);
@@ -599,33 +644,37 @@ export default function SpaceBattle({
                 sounds.bossWin();
                 const clearedStage = g.stage;
                 let cleared: number[];
-                try { cleared = JSON.parse(localStorage.getItem("battleClearedStages") || "[]"); } catch { cleared = []; }
+                try { cleared = JSON.parse(localStorage.getItem(key("battleClearedStages")) || "[]"); } catch { cleared = []; }
                 const firstClear = !cleared.includes(clearedStage);
                 if (firstClear) {
                   cleared.push(clearedStage);
-                  localStorage.setItem("battleClearedStages", JSON.stringify(cleared));
+                  localStorage.setItem(key("battleClearedStages"), JSON.stringify(cleared));
                 }
                 const coinAward = firstClear
-                  ? FIRST_CLEAR_BONUS[clearedStage - 1]
-                  : clearedStage * 2;
-                const newCoins = Number(localStorage.getItem("coins") || 0) + coinAward;
-                localStorage.setItem("coins", String(newCoins));
-                if (gameData && setGameData) setGameData({ ...gameData, coins: newCoins });
-                localStorage.setItem("battleBossWins", String(Number(localStorage.getItem("battleBossWins") || 0) + 1));
-                const bestStage = Math.max(clearedStage, Number(localStorage.getItem("battleBestStage") || 0));
-                localStorage.setItem("battleBestStage", String(bestStage));
-                const nextUnlocked = Math.min(MAX_STAGE, Math.max(clearedStage + 1, Number(localStorage.getItem("battleUnlockedStage") || 1)));
-                localStorage.setItem("battleUnlockedStage", String(nextUnlocked));
+                  ? (standaloneEconomy
+                      ? STANDALONE_FIRST_CLEAR_BONUS[clearedStage - 1]
+                      : FIRST_CLEAR_BONUS[clearedStage - 1])
+                  : standaloneEconomy
+                    ? clearedStage * STANDALONE_REPEAT_BOSS_COINS_PER_STAGE
+                    : clearedStage * 2;
+                addCoins(coinAward);
+                awardScoreCoins(g);
+                localStorage.setItem(key("battleBossWins"), String(Number(localStorage.getItem(key("battleBossWins")) || 0) + 1));
+                const bestStage = Math.max(clearedStage, Number(localStorage.getItem(key("battleBestStage")) || 0));
+                localStorage.setItem(key("battleBestStage"), String(bestStage));
+                const nextUnlocked = Math.min(MAX_STAGE, Math.max(clearedStage + 1, Number(localStorage.getItem(key("battleUnlockedStage")) || 1)));
+                localStorage.setItem(key("battleUnlockedStage"), String(nextUnlocked));
                 setUnlockedStage(nextUnlocked);
                 if (clearedStage >= MAX_STAGE) {
-                  localStorage.setItem("gameCompleted", "true");
+                  localStorage.setItem(key("gameCompleted"), "true");
                   setAwardMessage(`ניצחת את הבוס האחרון וסיימת את המשחק! +${coinAward} מטבעות`);
                   g.active = false; setStatus("over");
                   inputRef.current = { left: false, right: false, shoot: false, dragX: null };
-                  if (g.score > Number(localStorage.getItem("battleBestScore") || 0)) {
-                    localStorage.setItem("battleBestScore", String(g.score));
+                  if (g.score > Number(localStorage.getItem(key("battleBestScore")) || 0)) {
+                    localStorage.setItem(key("battleBestScore"), String(g.score));
                     setBestScore(g.score);
                   }
+                  onRunEnd?.(g.score, clearedStage);
                 } else {
                   setAwardMessage(firstClear
                     ? `עברת את שלב ${clearedStage} לראשונה! +${coinAward} מטבעות`
@@ -654,11 +703,10 @@ export default function SpaceBattle({
               g.shieldUntil = g.time + 6;
               setAwardMessage("מגן ל־6 שניות!");
             } else {
-              const newCoins = Number(localStorage.getItem("coins") || 0) + 5;
-              localStorage.setItem("coins", String(newCoins));
-              if (gameData && setGameData) setGameData({ ...gameData, coins: newCoins });
+              const coinValue = standaloneEconomy ? STANDALONE_COIN_BONUS_VALUE : 5;
+              addCoins(coinValue);
               sounds.coin();
-              setAwardMessage("+5 מטבעות!");
+              setAwardMessage(`+${coinValue} מטבעות!`);
             }
           }
         }
@@ -667,12 +715,18 @@ export default function SpaceBattle({
         g.shots = g.shots.filter(s => s.y > -20);
         if (g.lives <= 0) {
           g.active = false; setStatus("over"); inputRef.current = { left: false, right: false, shoot: false, dragX: null };
-          if (g.score > Number(localStorage.getItem("battleBestScore") || 0)) {
-            localStorage.setItem("battleBestScore", String(g.score));
+          awardScoreCoins(g);
+          if (g.score > Number(localStorage.getItem(key("battleBestScore")) || 0)) {
+            localStorage.setItem(key("battleBestScore"), String(g.score));
             setBestScore(g.score);
           }
+          onRunEnd?.(g.score, g.stage);
         }
         else if (g.between <= 0 && g.wave < 10 && g.spawned >= waveQuota(g.stage, g.wave) && g.enemies.length === 0) {
+          if (standaloneEconomy) {
+            addCoins(g.stage * STANDALONE_WAVE_COINS_PER_STAGE);
+            awardScoreCoins(g);
+          }
           g.wave += 1; g.spawned = 0; g.between = 1.6; g.spawn = 0; g.enemyShots = [];
           setWave(g.wave);
         }
@@ -706,10 +760,10 @@ export default function SpaceBattle({
     };
     window.addEventListener("keydown", keyDown); window.addEventListener("keyup", keyUp);
     return () => { cancelAnimationFrame(frame); window.removeEventListener("keydown", keyDown); window.removeEventListener("keyup", keyUp); };
-  }, [moveSpeed, fireRate, shotCount, damage, ship, shipIndex, gameData, setGameData]);
+  }, [moveSpeed, fireRate, shotCount, damage, ship, shipIndex, gameData, setGameData, key, standaloneEconomy, onCoinsChange, onRunEnd]);
 
   const start = () => {
-    gameRef.current = { x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: selectedStage, wave: 1, spawned: 0, between: 1.6, boss: null, time: 0, spawn: 0, fire: 0, last: performance.now(), active: true, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0, charge: 0, specialQueued: false, missiles: [], spreadUntil: 0, rapidUntil: 0, shieldUntil: 0, slowUntil: 0, bonuses: [], tripleUntil: 0, effects: [] };
+    gameRef.current = { x: WIDTH / 2, enemies: [], shots: [], enemyShots: [], score: 0, lives: 3, stage: selectedStage, wave: 1, spawned: 0, between: 1.6, boss: null, time: 0, spawn: 0, fire: 0, last: performance.now(), active: true, paused: false, particles: [], shake: 0, hurtFlash: 0, invulnerable: 0, charge: 0, specialQueued: false, missiles: [], spreadUntil: 0, rapidUntil: 0, shieldUntil: 0, slowUntil: 0, bonuses: [], tripleUntil: 0, effects: [], scoreCoinsAwarded: 0 };
     inputRef.current = { left: false, right: false, shoot: false, dragX: null };
     setScore(0); setLives(3); setStage(selectedStage); setWave(1); setAwardMessage(""); setCharge(0); setStatus("playing");
   };

@@ -2,12 +2,20 @@
 let audioContext: AudioContext | null = null;
 let lastShootAt = 0;
 
+// The main app uses the original "soundMuted" key. The standalone battle
+// page points this at its own prefixed key so the two never share state.
+let mutedStorageKey = "soundMuted";
+
+export function setSoundStorageKey(key: string) {
+  mutedStorageKey = key;
+}
+
 export function isMuted() {
-  return localStorage.getItem("soundMuted") === "true";
+  return localStorage.getItem(mutedStorageKey) === "true";
 }
 
 export function setMuted(muted: boolean) {
-  localStorage.setItem("soundMuted", String(muted));
+  localStorage.setItem(mutedStorageKey, String(muted));
 }
 
 function context() {

@@ -3,6 +3,16 @@ import react from "@vitejs/plugin-react";
 import { VitePWA } from "vite-plugin-pwa";
 
 export default defineConfig({
+  // Two pages in one project: the main app (index.html) and the standalone
+  // spaceship-battle game (battle.html, served at /battle.html).
+  build: {
+    rollupOptions: {
+      input: {
+        main: "index.html",
+        battle: "battle.html",
+      },
+    },
+  },
   plugins: [
     react(),
 

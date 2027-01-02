@@ -20,34 +20,50 @@ export default function Garage({
   gameData,
   setGameData,
   notify = () => {},
+  storagePrefix = "",
+  shipPrices,
 }: {
   selectedShip: string;
   setSelectedShip: (ship: string) => void;
   gameData: any;
   setGameData: any;
   notify?: (message: string) => void;
+  // Main app: original unprefixed keys and prices. Standalone battle page:
+  // prefixed keys and its own recalibrated prices.
+  storagePrefix?: string;
+  shipPrices?: number[];
 }) {
-  const coins = Number(localStorage.getItem("coins") || 0);
+  const key = (name: string) => `${storagePrefix}${name}`;
+  const ships = shipPrices
+    ? SHIPS.map((ship, i) => ({ ...ship, cost: shipPrices[i] ?? ship.cost }))
+    : SHIPS;
+  const coins = Number(localStorage.getItem(key("coins")) || 0);
 
-  const ownedShips = JSON.parse(
-    localStorage.getItem("ownedShips") || '["explorer"]'
-  );
+  let ownedShips: string[] = ["explorer"];
+  try {
+    const parsed = JSON.parse(
+      localStorage.getItem(key("ownedShips")) || '["explorer"]'
+    );
+    if (Array.isArray(parsed)) ownedShips = parsed;
+  } catch {
+    ownedShips = ["explorer"];
+  }
 
   const activeShip = selectedShip;
 
   // Ships must be bought in order: only the next ship can be purchased.
-  const nextShipIndex = SHIPS.findIndex((ship) => !ownedShips.includes(ship.id));
+  const nextShipIndex = ships.findIndex((ship) => !ownedShips.includes(ship.id));
 
-  function buyOrSelect(ship: (typeof SHIPS)[0]) {
+  function buyOrSelect(ship: (typeof ships)[0]) {
     if (ownedShips.includes(ship.id)) {
-      localStorage.setItem("selectedShip", ship.id);
-      localStorage.setItem("ship", ship.name);
+      localStorage.setItem(key("selectedShip"), ship.id);
+      localStorage.setItem(key("ship"), ship.name);
       setSelectedShip(ship.id);
       return;
     }
 
-    if (SHIPS.indexOf(ship) !== nextShipIndex) {
-      notify(`קודם צריך לקנות את ${SHIPS[nextShipIndex].name}`);
+    if (ships.indexOf(ship) !== nextShipIndex) {
+      notify(`קודם צריך לקנות את ${ships[nextShipIndex].name}`);
       return;
     }
 
@@ -59,12 +75,12 @@ export default function Garage({
     const updatedShips = [...ownedShips, ship.id];
 
     localStorage.setItem(
-      "ownedShips",
+      key("ownedShips"),
       JSON.stringify(updatedShips)
     );
 
     localStorage.setItem(
-      "coins",
+      key("coins"),
       String(coins - ship.cost)
     );
 
@@ -73,8 +89,8 @@ export default function Garage({
   coins: coins - ship.cost,
     });
 
-    localStorage.setItem("selectedShip", ship.id);
-    localStorage.setItem("ship", ship.name);
+    localStorage.setItem(key("selectedShip"), ship.id);
+    localStorage.setItem(key("ship"), ship.name);
     setSelectedShip(ship.id);
 
     notify(`רכשת את ${ship.name}!`);
@@ -87,7 +103,7 @@ export default function Garage({
 
       <div className="garageScroller">
 
-      {SHIPS.map((ship, index) => (
+      {ships.map((ship, index) => (
         <div
           key={ship.id}
           className="garageItem"
@@ -129,7 +145,7 @@ export default function Garage({
     onClick={() => buyOrSelect(ship)}
   >
     {index !== nextShipIndex
-      ? `קודם ${SHIPS[nextShipIndex].name}`
+      ? `קודם ${ships[nextShipIndex].name}`
       : coins >= ship.cost
         ? ship.cost + " מטבעות"
         : ship.cost + " מטבעות"}

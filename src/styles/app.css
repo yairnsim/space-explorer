@@ -455,3 +455,106 @@ h4 {
 .gameDialogBtn.cancel {
     background: rgba(255, 255, 255, 0.14);
 }
+
+/* Standalone spaceship-battle page (battle.html) */
+.standaloneHeader {
+    text-align: center;
+}
+
+.standaloneHeader h1 {
+    margin: 4px 0 8px;
+}
+
+.standaloneCoins {
+    font-size: 20px;
+    font-weight: 800;
+}
+
+.standaloneIntro {
+    margin: 10px 0 2px;
+    font-size: 14px;
+    opacity: 0.85;
+    line-height: 1.5;
+}
+
+.standaloneNav {
+    display: flex;
+    gap: 8px;
+    margin: 12px 0;
+}
+
+.standaloneTab {
+    flex: 1;
+    padding: 12px 6px;
+    border-radius: 14px;
+    border: 1px solid #40618a;
+    background: #0b1738;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+}
+
+.standaloneTab.active {
+    border: 2px solid #38bdf8;
+    background: #1e3a8a;
+}
+
+.standaloneTab:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.standaloneHint {
+    text-align: center;
+    font-size: 13px;
+    opacity: 0.75;
+    margin: 0 0 10px;
+}
+
+.leaderboardTable {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 16px;
+}
+
+.leaderboardTable th,
+.leaderboardTable td {
+    padding: 9px 6px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.14);
+    text-align: right;
+}
+
+.leaderboardSubmit {
+    margin-bottom: 14px;
+    line-height: 1.5;
+}
+
+.leaderboardSubmitRow {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.leaderboardSubmitRow input {
+    flex: 1;
+    min-width: 0;
+    padding: 12px;
+    border-radius: 14px;
+    border: 1px solid #40618a;
+    background: #0b1738;
+    color: #fff;
+    font-size: 16px;
+}
+
+.leaderboardSubmitRow .startBtn {
+    flex: 0 0 auto;
+    width: auto;
+    padding-inline: 18px;
+}
+
+.leaderboardNote {
+    font-size: 13px;
+    opacity: 0.75;
+    line-height: 1.5;
+}
