@@ -19,6 +19,8 @@ export default function Leaderboard({
   notify?: (message: string) => void;
 }) {
   const [entries, setEntries] = useState<ScoreEntry[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [name, setName] = useState(
     () => localStorage.getItem(PLAYER_NAME_KEY) || ""
   );
@@ -26,7 +28,10 @@ export default function Leaderboard({
   useEffect(() => {
     let cancelled = false;
     leaderboardStore.list().then((list) => {
-      if (!cancelled) setEntries(list);
+      if (!cancelled) {
+        setEntries(list);
+        setLoading(false);
+      }
     });
     return () => {
       cancelled = true;
@@ -34,7 +39,8 @@ export default function Leaderboard({
   }, [pendingScore]);
 
   async function submit() {
-    if (!pendingScore) return;
+    if (!pendingScore || submitting) return;
+    setSubmitting(true);
     const cleanName = name.trim().slice(0, 20) || "שחקן";
     localStorage.setItem(PLAYER_NAME_KEY, cleanName);
     const list = await leaderboardStore.submit({
@@ -44,6 +50,7 @@ export default function Leaderboard({
       date: new Date().toISOString().slice(0, 10),
     });
     setEntries(list);
+    setSubmitting(false);
     onSubmitted();
     notify("השיא נוסף לטבלה");
   }
@@ -68,13 +75,20 @@ export default function Leaderboard({
               maxLength={20}
               aria-label="השם שלך"
             />
-            <button type="button" className="startBtn" onClick={submit}>
-              הוסף שיא
+            <button
+              type="button"
+              className="startBtn"
+              onClick={submit}
+              disabled={submitting}
+            >
+              {submitting ? "שולח..." : "הוסף שיא"}
             </button>
           </div>
         </div>
       )}
-      {entries.length === 0 ? (
+      {loading && entries.length === 0 ? (
+        <p>טוען שיאים...</p>
+      ) : entries.length === 0 ? (
         <p>עדיין אין שיאים. שחק משחק ראשון וקבע את השיא.</p>
       ) : (
         <table className="leaderboardTable">
@@ -100,10 +114,10 @@ export default function Leaderboard({
           </tbody>
         </table>
       )}
-      {!LEADERBOARD_IS_SHARED && (
+      {LEADERBOARD_IS_SHARED && (
         <p className="leaderboardNote">
-          בשלב הזה הטבלה נשמרת במכשיר הזה בלבד. החיבור לטבלה משותפת לכולם
-          יתווסף בהמשך, בלי לשנות את המשחק.
+          טבלה משותפת לכולם. בלי חיבור לאינטרנט יוצגו השיאים שבמכשיר,
+          ושיא חדש יישלח לטבלה כשהחיבור יחזור.
         </p>
       )}
     </section>
